@@ -288,11 +288,11 @@ public final class AltairScreen extends Screen {
     }
 
     private final List<ModuleEntry> allModules = new ArrayList<>();
-    private Category currentCategory = Category.COMBAT;
+    private Category currentCategory = AltairMode.shows(Section.MODS) ? Category.COMBAT : Category.HACK_COMBAT;
     private ModuleEntry selectedModule = null;
 
     // Barra izquierda: carpetas Mods / Textures (solo una abierta a la vez) y su scroll
-    private Section openSection = Section.MODS;
+    private Section openSection = AltairMode.firstSection();
     private int sidebarScroll = 0;
     private int sidebarMaxScroll = 0;
     private final Anim.Smooth[] secHov = newSmooths(Section.values().length);
@@ -324,6 +324,9 @@ public final class AltairScreen extends Screen {
         List<SideRow> rows = new ArrayList<>();
         int y = firstY;
         for (Section sec : Section.values()) {
+            if (!AltairMode.shows(sec)) {
+                continue;
+            }
             rows.add(new SideRow(sec, null, y, FOLDER_H));
             y += FOLDER_H + ROW_GAP;
             if (sec == openSection) {
@@ -1810,6 +1813,7 @@ public final class AltairScreen extends Screen {
                 "Turns off every module and texture that is currently on. Your saved file is only changed by the next save. Click the switch to run it.",
                 () -> "Disabled " + disableAll() + " modules"));
 
+        allModules.removeIf(m -> !AltairMode.shows(m.category.section)); // launcher mode: hacks only / mods only
         if (!allModules.isEmpty()) {
             selectedModule = allModules.get(0);
         }
@@ -1822,7 +1826,7 @@ public final class AltairScreen extends Screen {
     private static String lastModuleName = null;
 
     private void restoreLastPage() {
-        if (lastCategory == null) {
+        if (lastCategory == null || !AltairMode.shows(lastCategory.section)) {
             return;
         }
         currentCategory = lastCategory;
