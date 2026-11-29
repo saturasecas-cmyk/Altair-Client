@@ -1,12 +1,14 @@
 const fs = require('fs');
+const crypto = require('crypto');
 const { safeStorage } = require('electron');
-const Auth = (...a) => new (require('msmc').Auth)(...a);
-const offlineAuth = (name) => require('minecraft-launcher-core').Authenticator.getAuth(name);
 const { p } = require('./paths');
 const { readJson, writeJson } = require('./store');
 
-let cached = null;
-let lastXbox = null; // { auth, name, type, at }
+// msmc and minecraft-launcher-core are heavy: they are only loaded when really needed.
+const newAuth = () => new (require('msmc').Auth)('select_account');
+const offlineAuth = (name) => require('minecraft-launcher-core').Authenticator.getAuth(name);
+
+const runtime = new Map(); // account id -> { auth, at, xbox }
 
 function seal(text) {
   if (safeStorage.isEncryptionAvailable()) return { enc: true, v: safeStorage.encryptString(text).toString('base64') };
@@ -21,61 +23,114 @@ function unseal(o) {
   }
 }
 
-async function finish(xbox) {
-  lastXbox = xbox;
-  const mc = await xbox.getMinecraft();
-  const auth = mc.mclc();
-  const name = (mc.profile && mc.profile.name) || auth.name;
-  writeJson(p.account(), { type: 'microsoft', name, token: seal(xbox.save()) });
-  cached = { auth, name, type: 'microsoft', at: Date.now() };
-  return { name, type: 'microsoft' };
+// ---- storage: { active, accounts: [{ id, type, name, token? }] } (migrates the old single-account file) ----
+function load() {
+  const data = readJson(p.accounts(), null);
+  if (data && Array.isArray(data.accounts)) return data;
+  const old = readJson(p.account(), null);
+  const fresh = { active: null, accounts: [] };
+  if (old && old.name) {
+    const id = crypto.randomUUID();
+    fresh.accounts.push({ id, type: old.type, name: old.name, token: old.token });
+    fresh.active = id;
+    writeJson(p.accounts(), fresh);
+  }
+  return fresh;
+}
+function save(data) {
+  writeJson(p.accounts(), data);
 }
 
-async function loginMicrosoft() {
-  const manager = Auth('select_account');
-  const xbox = await manager.launch('electron');
-  return finish(xbox);
-}
-
-function loginOffline(name) {
-  const clean = String(name || 'Altair').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'Altair';
-  writeJson(p.account(), { type: 'offline', name: clean });
-  cached = { auth: offlineAuth(clean), name: clean, type: 'offline', at: Date.now() };
-  return { name: clean, type: 'offline' };
-}
-
-function logout() {
-  cached = null;
-  fs.rmSync(p.account(), { force: true });
+function publicList() {
+  const d = load();
+  return {
+    active: d.active,
+    accounts: d.accounts.map((a) => ({ id: a.id, type: a.type, name: a.name }))
+  };
 }
 
 function current() {
-  const a = readJson(p.account(), null);
-  return a ? { name: a.name, type: a.type } : null;
+  const d = load();
+  const a = d.accounts.find((x) => x.id === d.active);
+  return a ? { id: a.id, name: a.name, type: a.type } : null;
 }
 
-/** Returns the MCLC authorization object, refreshing the Microsoft token when needed. */
+function upsert(entry) {
+  const d = load();
+  const i = d.accounts.findIndex((a) => a.type === entry.type && a.name.toLowerCase() === entry.name.toLowerCase());
+  if (i >= 0) {
+    entry.id = d.accounts[i].id;
+    d.accounts[i] = entry;
+  } else {
+    d.accounts.push(entry);
+  }
+  d.active = entry.id;
+  save(d);
+  return entry;
+}
+
+async function finish(xbox) {
+  const mc = await xbox.getMinecraft();
+  const auth = mc.mclc();
+  const name = (mc.profile && mc.profile.name) || auth.name;
+  const entry = upsert({ id: crypto.randomUUID(), type: 'microsoft', name, token: seal(xbox.save()) });
+  runtime.set(entry.id, { auth, at: Date.now(), xbox });
+  return entry;
+}
+
+/** Opens the Microsoft sign-in window and adds (or refreshes) that account as a profile. */
+async function addMicrosoft() {
+  const xbox = await newAuth().launch('electron');
+  return finish(xbox);
+}
+
+function addOffline(name) {
+  const clean = String(name || 'Altair').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'Altair';
+  return upsert({ id: crypto.randomUUID(), type: 'offline', name: clean });
+}
+
+function switchTo(id) {
+  const d = load();
+  if (d.accounts.some((a) => a.id === id)) {
+    d.active = id;
+    save(d);
+  }
+}
+
+function remove(id) {
+  const d = load();
+  d.accounts = d.accounts.filter((a) => a.id !== id);
+  if (d.active === id) d.active = d.accounts.length ? d.accounts[0].id : null;
+  runtime.delete(id);
+  save(d);
+}
+
+/** Returns the MCLC authorization object of the active profile, refreshing the Microsoft token when needed. */
 async function getAuthorization() {
-  const a = readJson(p.account(), null);
-  if (!a) throw new Error('Sign in first (Microsoft or offline).');
+  const d = load();
+  const a = d.accounts.find((x) => x.id === d.active);
+  if (!a) throw new Error('Add a profile first (Microsoft account or offline).');
   if (a.type === 'offline') return offlineAuth(a.name);
-  if (cached && cached.type === 'microsoft' && Date.now() - cached.at < 45 * 60 * 1000) return cached.auth;
+  const r = runtime.get(a.id);
+  if (r && Date.now() - r.at < 45 * 60 * 1000) return r.auth;
   const token = unseal(a.token);
   if (!token) throw new Error('Your Microsoft session expired. Please sign in again.');
-  const manager = Auth('select_account');
-  const xbox = await manager.refresh(token);
-  await finish(xbox);
-  return cached.auth;
+  const xbox = await newAuth().refresh(token);
+  const entry = await finish(xbox);
+  // finish() made this account the active one; keep the user's choice
+  if (entry.id !== a.id) switchTo(a.id);
+  return runtime.get(a.id).auth;
 }
 
-/** The msmc Xbox session (used for the friends list); refreshes it from the saved token if needed. */
+/** The msmc Xbox session of the active profile (used for the friends list). */
 async function getXbox() {
-  if (lastXbox) return lastXbox;
-  const a = readJson(p.account(), null);
-  if (!a || a.type !== 'microsoft') throw new Error('Sign in with a Microsoft account to see your friends.');
+  const d = load();
+  const a = d.accounts.find((x) => x.id === d.active);
+  if (!a || a.type !== 'microsoft') throw new Error('Select a Microsoft profile to see your friends.');
   await getAuthorization();
-  if (!lastXbox) throw new Error('Could not open your Xbox session.');
-  return lastXbox;
+  const r = runtime.get(a.id);
+  if (!r || !r.xbox) throw new Error('Could not open your Xbox session.');
+  return r.xbox;
 }
 
-module.exports = { getXbox, loginMicrosoft, loginOffline, logout, current, getAuthorization };
+module.exports = { addMicrosoft, addOffline, switchTo, remove, current, publicList, getAuthorization, getXbox };

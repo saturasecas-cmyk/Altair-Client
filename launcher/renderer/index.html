@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data: https:; script-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data: https: altair:; script-src 'self'">
   <title>Altair Launcher</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="stars"></div><div class="stars s2"></div>
+  <canvas id="fx"></canvas>
   <div class="titlebar">
     <span class="drag"></span>
     <button id="btn-min" class="wbtn" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
@@ -19,26 +19,24 @@
       <img src="mark.webp" width="44" height="44" alt="">
       <div><b>ALTAIR</b><small>LAUNCHER <span id="lver"></span></small></div>
     </div>
-    <nav>
+    <nav id="nav">
       <button class="nav active" data-page="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play</button>
+      <button class="nav" data-page="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 3 3 3-4 5 6"/></svg>Gallery</button>
       <button class="nav" data-page="friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/></svg>Friends</button>
       <button class="nav" data-page="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button>
       <button class="nav" data-page="log"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Log</button>
+      <span class="nav-ind" id="nav-ind"></span>
     </nav>
-    <div class="account">
-      <div class="who-row">
-        <div class="avatar" id="avatar">?</div>
-        <div class="who" id="who">Not signed in</div>
-      </div>
-      <button id="btn-login" class="ghost wide-btn">Sign in with Microsoft</button>
-      <button id="btn-offline" class="link">Play offline (no account)</button>
-      <button id="btn-logout" class="link hidden">Sign out</button>
-    </div>
+    <button class="account" id="account" title="Profiles">
+      <div class="avatar" id="avatar">?</div>
+      <div class="who" id="who">No profile</div>
+      <svg class="chev" viewBox="0 0 10 6"><path d="M1 5l4-4 4 4"/></svg>
+    </button>
   </aside>
 
   <main>
     <section id="page-play" class="page">
-      <div class="play-center">
+      <div class="play-center stg">
         <button id="btn-version" class="vbtn" aria-haspopup="dialog">
           <span class="vlabel">VERSION</span>
           <span class="vname" id="vname">1.21.1</span>
@@ -46,6 +44,13 @@
         </button>
         <div class="hero"><img src="hero.webp" alt="Altair Client" width="420" height="420"></div>
         <div id="vinfo" class="vinfo"></div>
+        <div class="modes" id="modes" role="radiogroup" aria-label="Game mode">
+          <button data-mode="vanilla" role="radio">Vanilla</button>
+          <button data-mode="hacks" role="radio">Hacks</button>
+          <button data-mode="mods" role="radio">Mods</button>
+          <button data-mode="all" role="radio">All</button>
+        </div>
+        <div class="mode-desc" id="mode-desc"></div>
         <button id="btn-play" class="play"><span id="play-label">PLAY</span></button>
         <div class="progress hidden" id="progress"><div class="bar" id="bar"></div></div>
         <div class="status" id="status">Ready.</div>
@@ -53,19 +58,30 @@
       </div>
     </section>
 
+    <section id="page-gallery" class="page hidden">
+      <div class="row head">
+        <h2>Gallery</h2>
+        <span id="gcount" class="badge"></span>
+        <select id="gfilter" class="gfilter"></select>
+        <button id="btn-grefresh" class="ghost small">Refresh</button>
+        <button id="btn-gfolder" class="ghost small">Open folder</button>
+      </div>
+      <div id="ggrid" class="ggrid"></div>
+    </section>
+
     <section id="page-friends" class="page hidden">
-      <div class="row friends-head">
-        <h2 style="margin:0">Friends</h2>
+      <div class="row head friends-head">
+        <h2>Friends</h2>
         <span id="fcount" class="badge"></span>
         <input id="fsearch" type="text" placeholder="Search..." class="fsearch">
         <button id="btn-frefresh" class="ghost small">Refresh</button>
       </div>
-      <div id="flist" class="flist"></div>
+      <div id="flist" class="flist stg"></div>
     </section>
 
     <section id="page-settings" class="page hidden">
       <h2>Settings</h2>
-      <div class="card">
+      <div class="card stg">
         <div class="field">
           <label for="set-ram">Memory <b id="ram-out">4 GB</b></label>
           <input id="set-ram" type="range" min="1024" max="16384" step="512">
@@ -81,6 +97,21 @@
             <label class="check"><input id="set-full" type="checkbox"> Fullscreen</label>
           </div>
         </div>
+        <div class="two">
+          <div class="field">
+            <label>Background effects</label>
+            <select id="set-fx">
+              <option value="off">Off</option>
+              <option value="low">Low</option>
+              <option value="normal">Normal</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <label class="check"><input id="set-fast" type="checkbox"> Fast launch (reuse the last start)</label>
+          </div>
+        </div>
         <div class="field">
           <label>Game folder <span class="hint">(empty = default)</span></label>
           <span class="inline"><input id="set-dir" type="text" readonly><button id="btn-dir" class="ghost small">Browse...</button><button id="btn-dir-clear" class="ghost small">Reset</button></span>
@@ -89,15 +120,9 @@
           <label>Custom Java <span class="hint">(empty = automatic)</span></label>
           <input id="set-java" type="text" placeholder="C:\Program Files\Java\...\bin\java.exe">
         </div>
-        <div class="two">
-          <div class="field">
-            <label>Offline name</label>
-            <input id="set-offline" type="text" maxlength="16">
-          </div>
-          <div class="field">
-            <label>JVM arguments</label>
-            <input id="set-jvm" type="text" spellcheck="false">
-          </div>
+        <div class="field">
+          <label>JVM arguments</label>
+          <input id="set-jvm" type="text" spellcheck="false">
         </div>
         <div class="row">
           <button id="btn-save" class="primary">Save</button>
@@ -108,7 +133,7 @@
     </section>
 
     <section id="page-log" class="page hidden">
-      <div class="row"><h2 style="margin:0">Log</h2><button id="btn-copylog" class="ghost small">Copy log</button><span id="copied" class="badge"></span></div>
+      <div class="row head"><h2>Log</h2><button id="btn-copylog" class="ghost small">Copy log</button><span id="copied" class="badge"></span></div>
       <pre id="log"></pre>
     </section>
   </main>
@@ -124,6 +149,43 @@
     </div>
   </div>
 
+  <div id="pmodal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Profiles">
+    <div class="sheet narrow">
+      <div class="sheet-head">
+        <h3>Profiles</h3>
+        <button id="pmodal-close" class="wbtn x" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></button>
+      </div>
+      <div id="plist" class="plist"></div>
+      <div class="padd">
+        <button id="btn-login" class="primary wide-btn">+ Add Microsoft account</button>
+        <div class="inline mt">
+          <input id="set-offline" type="text" maxlength="16" placeholder="Offline name">
+          <button id="btn-offline" class="ghost small">+ Offline</button>
+        </div>
+        <div class="hint mt" id="pmsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="modal hidden" role="dialog" aria-modal="true" aria-label="Screenshot">
+    <button id="lb-prev" class="lb-nav prev" aria-label="Previous">&#8249;</button>
+    <div class="lb-box">
+      <img id="lb-img" alt="">
+      <div class="lb-bar">
+        <span id="lb-title"></span>
+        <span class="lb-actions">
+          <button id="lb-copy" class="ghost small">Copy</button>
+          <button id="lb-show" class="ghost small">Show in folder</button>
+          <button id="lb-open" class="ghost small">Open</button>
+          <button id="lb-del" class="ghost small danger">Delete</button>
+          <button id="lb-close" class="ghost small">Close</button>
+        </span>
+      </div>
+    </div>
+    <button id="lb-next" class="lb-nav next" aria-label="Next">&#8250;</button>
+  </div>
+
+  <script src="fx.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

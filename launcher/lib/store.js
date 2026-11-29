@@ -10,6 +10,9 @@ const DEFAULTS = {
   gameDir: '',
   javaPath: '',
   offlineName: 'Altair',
+  mode: 'all',
+  fx: 'normal',
+  fastLaunch: true,
   jvmArgs: '-XX:+UseG1GC -XX:MaxGCPauseMillis=50 -XX:+UseStringDeduplication'
 };
 

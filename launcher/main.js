@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, clipboard, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const store = require('./lib/store');
@@ -107,6 +107,7 @@ function stateFor() {
   return {
     settings,
     account: auth.current(),
+    accounts: auth.publicList().accounts,
     repo: manifest.repo,
     versions: manifest.versions.map((v) => {
       const inst = settings.gameDir ? path.join(settings.gameDir, v.mc) : p.instance(v.mc);
@@ -118,10 +119,29 @@ function stateFor() {
   };
 }
 
+protocol.registerSchemesAsPrivileged([{ scheme: 'altair', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+
 // A launcher does not need the GPU process: saves RAM and startup time.
 app.disableHardwareAcceleration();
 
+function registerProtocol() {
+  const gallery = require('./lib/gallery');
+  // altair://thumb/<mc>/<file>  and  altair://full/<mc>/<file>  (screenshot gallery, only inside the screenshots folders)
+  protocol.handle('altair', async (req) => {
+    try {
+      const u = new URL(req.url);
+      const id = decodeURIComponent(u.pathname.replace(/^\//, ''));
+      const file = u.hostname === 'thumb' ? gallery.thumbPath(id) : gallery.fullPath(id);
+      if (!file) return new Response('not found', { status: 404 });
+      return net.fetch(gallery.fileUrl(file));
+    } catch (e) {
+      return new Response('error', { status: 500 });
+    }
+  });
+}
+
 app.whenReady().then(() => {
+  registerProtocol();
   if (!app.requestSingleInstanceLock()) return app.quit();
   createWindow();
 });
@@ -136,26 +156,35 @@ ipcMain.handle('save-settings', (_e, patch) => {
 });
 ipcMain.handle('login-microsoft', async () => {
   try {
-    await auth.loginMicrosoft();
+    await auth.addMicrosoft();
     return { ok: true, state: stateFor() };
-  } catch (e) {
-    return { ok: false, error: String(e && e.message || e) };
-  }
-});
-ipcMain.handle('login-offline', (_e, name) => {
-  auth.loginOffline(name);
-  return stateFor();
-});
-ipcMain.handle('friends', async (_e, force) => {
-  try {
-    return { ok: true, friends: await require('./lib/friends').getFriends(!!force) };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e) };
   }
 });
-ipcMain.handle('logout', () => {
-  auth.logout();
+ipcMain.handle('login-offline', (_e, name) => {
+  auth.addOffline(name);
   return stateFor();
+});
+ipcMain.handle('switch-account', (_e, id) => {
+  auth.switchTo(id);
+  setTimeout(prewarm, 100);
+  return stateFor();
+});
+ipcMain.handle('remove-account', (_e, id) => {
+  auth.remove(id);
+  return stateFor();
+});
+ipcMain.handle('gallery-list', (_e, force) => require('./lib/gallery').list(!!force));
+ipcMain.handle('gallery-action', async (_e, id, action) => {
+  const gallery = require('./lib/gallery');
+  const file = gallery.resolveId(id);
+  if (!file) return { ok: false, error: 'File not found' };
+  if (action === 'copy') clipboard.writeImage(nativeImage.createFromPath(file));
+  else if (action === 'show') shell.showItemInFolder(file);
+  else if (action === 'open') await shell.openPath(file);
+  else if (action === 'delete') await shell.trashItem(file);
+  return { ok: true };
 });
 ipcMain.handle('pick-folder', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
@@ -163,7 +192,7 @@ ipcMain.handle('pick-folder', async () => {
 });
 ipcMain.handle('open-folder', (_e, which) => {
   const s = store.getSettings();
-  const dir = which === 'base' ? p.base() : (s.gameDir || p.instances());
+  const dir = which === 'base' ? p.base() : which === 'instances' ? (s.gameDir || p.instances()) : (s.gameDir || p.instances());
   ensure(dir);
   shell.openPath(dir);
 });
