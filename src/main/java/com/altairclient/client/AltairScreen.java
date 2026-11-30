@@ -1677,6 +1677,26 @@ public final class AltairScreen extends Screen {
                         () -> CustomCrosshair.getSize(), v -> CustomCrosshair.setSize(v), null));
 
         allModules.add(new ModuleEntry(
+                "Share World",
+                "Compartir mundo",
+                "Abre tu mundo de un jugador a los amigos del Altair Launcher (abre el puerto con UPnP). Ellos entran desde Friends > Join. Solo pueden quedarse tus amigos del launcher.",
+                Category.MISC,
+                "\u2194",
+                () -> com.altairclient.modules.mods.ShareWorld.toggle(),
+                () -> com.altairclient.modules.mods.ShareWorld.isEnabled()
+        ));
+
+        allModules.add(new ModuleEntry(
+                "Proximity Voice",
+                "Voz de proximidad",
+                "Habla con los jugadores cercanos (40 bloques) manteniendo la tecla de voz (G por defecto) en un mundo compartido. Necesita micrófono.",
+                Category.MISC,
+                "\u266B",
+                () -> com.altairclient.modules.mods.VoiceChat.toggle(),
+                () -> com.altairclient.modules.mods.VoiceChat.isEnabled()
+        ));
+
+        allModules.add(new ModuleEntry(
                 "Auto GG",
                 "Automatic GG",
                 "Types gg in the chat when the server announces the end of a game. It only reacts to server messages and waits 15 s between sends. Some servers don't allow automatic messages: enable it only if yours does.",

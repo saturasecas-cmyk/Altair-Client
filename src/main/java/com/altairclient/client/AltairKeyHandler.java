@@ -257,6 +257,8 @@ public final class AltairKeyHandler {
         CPSCounter.getInstance().poll();
 
         AutoRespawn.tick(minecraft);
+        com.altairclient.modules.mods.ShareWorld.tick(minecraft);
+        com.altairclient.modules.mods.VoiceChat.tick(minecraft);
         DamageIndicator.getInstance().tick(minecraft);
 
         // La captura se hace aunque el menú acabe de cerrarse (espera a que no haya pantalla abierta).

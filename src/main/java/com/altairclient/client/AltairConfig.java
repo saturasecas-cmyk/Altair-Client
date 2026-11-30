@@ -118,6 +118,15 @@ public final class AltairConfig {
         return legacyFile();
     }
 
+    /** Folder shared with the launcher (altair-share.json, altair-friends.json). */
+    public static Path sharedDir() {
+        String dir = System.getProperty("altair.configDir");
+        if (dir != null && !dir.isBlank()) {
+            return Path.of(dir);
+        }
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("config");
+    }
+
     private static Path legacyFile() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve(FILE_NAME);
     }
