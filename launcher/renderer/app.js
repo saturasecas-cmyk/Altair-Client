@@ -50,7 +50,7 @@
     pg.classList.add(dir);
     current = page;
     placeIndicator();
-    if (page === 'friends') loadFriends(false);
+    if (page === 'friends') setFriendsTab(ftab);
     if (page === 'gallery') loadGallery(false);
   }
   document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
@@ -273,6 +273,250 @@
   }
   $('btn-frefresh').addEventListener('click', () => loadFriends(true));
   $('fsearch').addEventListener('input', () => { if (friends) drawFriends(); });
+
+  // ================= Altair friends (launcher accounts) =================
+  const MODE_NAME = { vanilla: 'vanilla', hacks: 'hacks only', mods: 'mods only', all: 'all modules' };
+  let soc = { status: 'off', friends: [], incoming: [], outgoing: [], invites: [], unread: {}, error: '' };
+  let ftab = 'altair';
+  let chatWith = null;
+  const seenInvites = new Set();
+  const avatar = (uuid) => 'https://crafatar.com/avatars/' + uuid + '?size=44&overlay';
+  function ago(ts) {
+    if (!ts) return 'Offline';
+    const m = Math.floor((Date.now() - ts) / 60000);
+    if (m < 1) return 'Offline';
+    if (m < 60) return 'Last seen ' + m + ' min ago';
+    if (m < 1440) return 'Last seen ' + Math.floor(m / 60) + ' h ago';
+    return 'Last seen ' + Math.floor(m / 1440) + ' d ago';
+  }
+  function sbtn(label, cls, fn) {
+    const b = el('button', 'ghost small ' + (cls || ''), label);
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function toast(text, buttons, ms) {
+    const t = el('div', 'toast');
+    t.appendChild(el('span', '', text));
+    for (const [label, fn] of buttons || []) {
+      const b = el('button', 'ghost small', label);
+      b.addEventListener('click', () => { t.remove(); fn(); });
+      t.appendChild(b);
+    }
+    const box = $('toasts');
+    box.appendChild(t);
+    while (box.children.length > 4) box.firstChild.remove();
+    setTimeout(() => t.remove(), ms || 8000);
+  }
+  function updateBadge() {
+    const n = Object.values(soc.unread || {}).reduce((a, b) => a + b, 0) + (soc.incoming || []).length + (soc.invites || []).filter((i) => !seenInvites.has(i.id)).length;
+    const b = $('fbadge');
+    b.textContent = n > 9 ? '9+' : String(n);
+    b.classList.toggle('hidden', !n);
+  }
+  function scNote(text, err) {
+    const n = $('sc-note');
+    n.textContent = text || '';
+    n.classList.toggle('err', !!err);
+  }
+  function drawSocial() {
+    updateBadge();
+    if (current !== 'friends' || ftab !== 'altair') return;
+    const msg = $('sc-msg');
+    msg.textContent = '';
+    const main = $('sc-main');
+    const acc = state && state.account;
+    if (soc.status === 'off' || soc.status === 'needs-microsoft' || (soc.status === 'error' && !soc.me)) {
+      main.classList.add('hidden');
+      if (!acc || acc.type !== 'microsoft') {
+        msg.textContent = 'Altair friends need a Microsoft profile. Select or add one (bottom left): your account is verified with Mojang so nobody can use your name.';
+      } else if (soc.status === 'error') {
+        msg.append(el('div', 'err', soc.error || 'Could not connect.'), sbtn('Retry', '', async () => { soc = await A.socialRefresh(); drawSocial(); }));
+      } else {
+        msg.append(el('div', '', 'Add friends, see when they are online and which version they play, chat and invite them to play. Your Minecraft name is verified with Mojang and shared with the Altair friends server; no password or token is ever sent.'));
+        const b = el('button', 'primary mt', 'Enable Altair friends');
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          b.textContent = 'Connecting...';
+          soc = await A.socialEnable(true);
+          drawSocial();
+        });
+        msg.appendChild(b);
+      }
+      $('fcount').textContent = '';
+      return;
+    }
+    main.classList.remove('hidden');
+    $('fcount').textContent = soc.friends.filter((f) => f.online).length + ' online / ' + soc.friends.length;
+    if (soc.error) scNote(soc.error, true);
+    else if (!$('sc-note').dataset.keep) scNote('Signed in as ' + (soc.me ? soc.me.name : ''));
+    // requests
+    const rq = $('sc-reqs');
+    rq.textContent = '';
+    for (const r of soc.incoming) {
+      const row = el('div', 'frow req');
+      row.append(el('div', 'finfo', ''), sbtn('Accept', 'ok', () => respond(r.uuid, true)), sbtn('Decline', 'danger', () => respond(r.uuid, false)));
+      row.firstChild.append(el('div', 'fname', r.name), el('div', 'fstatus', 'wants to be your friend'));
+      rq.appendChild(row);
+    }
+    for (const r of soc.outgoing) {
+      const row = el('div', 'frow req');
+      row.append(el('div', 'finfo', ''), sbtn('Cancel', '', () => respond(r.uuid, false)));
+      row.firstChild.append(el('div', 'fname', r.name), el('div', 'fstatus', 'request sent'));
+      rq.appendChild(row);
+    }
+    // friends
+    const rank = (f) => (f.state === 'playing' ? 0 : f.online ? 1 : 2);
+    const list = soc.friends.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    const box = $('sc-list');
+    box.textContent = '';
+    if (!list.length) box.appendChild(el('div', 'fempty', 'No friends yet. Add one by their Minecraft name: they need to have enabled Altair friends too.'));
+    const frag = document.createDocumentFragment();
+    for (const f of list) {
+      const row = el('div', 'frow');
+      const pic = el('div', 'fpic');
+      const img = el('img');
+      img.src = avatar(f.uuid); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.loading = 'lazy';
+      img.onerror = () => img.remove();
+      pic.append(img, el('i', 'fdot' + (f.online ? ' on' : '')));
+      const info = el('div', 'finfo');
+      info.append(el('div', 'fname', f.name),
+        el('div', 'fstatus' + (f.online ? ' on' : ''), f.state === 'playing' ? 'Playing Minecraft ' + f.version + ' · ' + (MODE_NAME[f.mode] || f.mode) : f.online ? 'Online in the launcher' : ago(f.lastSeen)));
+      const acts = el('div', 'facts');
+      const n = soc.unread[f.uuid] || 0;
+      const chat = sbtn('Chat', '', () => openChatWith(f));
+      if (n) chat.appendChild(el('b', 'nbadge inline', String(n)));
+      const inv = sbtn('Invite', '', () => invite(f));
+      inv.disabled = !f.online;
+      acts.append(chat, inv, sbtn('✕', 'danger', () => removeFriend(f)));
+      row.append(pic, info, acts);
+      frag.appendChild(row);
+    }
+    box.appendChild(frag);
+  }
+  async function scCall(path, body) {
+    const r = await A.socialCall(path, body);
+    if (!r.ok) { scNote(r.error, true); toast(r.error); }
+    return r;
+  }
+  async function respond(uuid, accept) {
+    const r = await scCall('/friends/respond', { uuid, accept });
+    if (r.ok) { soc = await A.socialRefresh(); drawSocial(); }
+  }
+  async function removeFriend(f) {
+    if (!confirm('Remove ' + f.name + ' from your friends?')) return;
+    const r = await scCall('/friends/remove', { uuid: f.uuid });
+    if (r.ok) { soc = await A.socialRefresh(); drawSocial(); }
+  }
+  async function invite(f) {
+    const r = await scCall('/invite/send', { to: f.uuid, version: state.settings.version, mode: state.settings.mode || 'all' });
+    if (r.ok) toast('Invite sent to ' + f.name + ' (' + state.settings.version + ', ' + (MODE_NAME[state.settings.mode] || 'all modules') + ').');
+  }
+  $('sc-addbtn').addEventListener('click', async () => {
+    const name = $('sc-name').value.trim();
+    if (!name) return;
+    const r = await scCall('/friends/request', { name });
+    if (r.ok) {
+      $('sc-name').value = '';
+      scNote(r.data.accepted ? 'You are now friends with ' + r.data.name + '.' : 'Request sent to ' + r.data.name + '.');
+      $('sc-note').dataset.keep = '1';
+      setTimeout(() => { delete $('sc-note').dataset.keep; }, 6000);
+      soc = await A.socialRefresh();
+      drawSocial();
+    }
+  });
+  $('sc-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sc-addbtn').click(); });
+  $('sc-off').addEventListener('click', async () => {
+    if (!confirm('Disconnect from Altair friends? Your friends list stays on the server and comes back when you enable it again.')) return;
+    soc = await A.socialEnable(false);
+    drawSocial();
+  });
+  // invites: toast with Accept / Decline; accepting selects the same version and mode, then you press PLAY
+  function showInvites() {
+    for (const i of soc.invites || []) {
+      if (seenInvites.has(i.id)) continue;
+      seenInvites.add(i.id);
+      toast(i.from_name + ' invites you to play Minecraft ' + i.version + ' (' + (MODE_NAME[i.mode] || i.mode) + ')', [
+        ['Accept', async () => {
+          A.socialCall('/invite/respond', { id: i.id, accept: true });
+          if (state.versions.some((v) => v.mc === i.version)) {
+            state = await A.saveSettings({ version: i.version, mode: i.mode });
+            selected = i.version;
+            renderMode();
+            renderInfo();
+            go('play');
+            setStatus('Invite accepted: ' + i.version + ' (' + (MODE_NAME[i.mode] || i.mode) + ') is ready. Press PLAY.');
+          } else toast('This launcher does not know version ' + i.version + '.');
+        }],
+        ['Decline', () => A.socialCall('/invite/respond', { id: i.id, accept: false })]
+      ], 30000);
+    }
+  }
+  // chat
+  function bubble(m, mine) {
+    const b = el('div', 'bub' + (mine ? ' mine' : ''), m.body);
+    const t = new Date(m.ts);
+    b.title = t.toLocaleString();
+    return b;
+  }
+  async function openChatWith(f) {
+    chatWith = f;
+    $('chat-title').textContent = f.name;
+    $('chat-err').textContent = '';
+    $('chat-log').textContent = '';
+    $('cmodal').classList.remove('hidden');
+    $('chat-input').focus();
+    A.socialRead(f.uuid);
+    const r = await A.socialCall('/chat/history', { with: f.uuid });
+    if (!chatWith || chatWith.uuid !== f.uuid) return;
+    if (!r.ok) { $('chat-err').textContent = r.error; return; }
+    const log = $('chat-log');
+    for (const m of r.data.messages) log.appendChild(bubble(m, m.from_uuid !== f.uuid));
+    if (!r.data.messages.length) log.appendChild(el('div', 'fempty', 'No messages yet. Say hi!'));
+    log.scrollTop = log.scrollHeight;
+    drawSocial();
+  }
+  function closeChat() {
+    chatWith = null;
+    A.socialRead(null);
+    $('cmodal').classList.add('hidden');
+  }
+  $('cmodal-close').addEventListener('click', closeChat);
+  $('cmodal').addEventListener('mousedown', (e) => { if (e.target === $('cmodal')) closeChat(); });
+  async function sendChat() {
+    const text = $('chat-input').value.trim();
+    if (!text || !chatWith) return;
+    $('chat-input').value = '';
+    const r = await A.socialCall('/chat/send', { to: chatWith.uuid, text });
+    if (!r.ok) { $('chat-err').textContent = r.error; $('chat-input').value = text; return; }
+    $('chat-err').textContent = '';
+    const log = $('chat-log');
+    if (log.querySelector('.fempty')) log.textContent = '';
+    log.appendChild(bubble({ body: text, ts: r.data.ts }, true));
+    log.scrollTop = log.scrollHeight;
+  }
+  $('chat-btn').addEventListener('click', sendChat);
+  $('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+  A.onSocialMsg((msgs) => {
+    for (const m of msgs) {
+      if (chatWith && m.from_uuid === chatWith.uuid) {
+        const log = $('chat-log');
+        if (log.querySelector('.fempty')) log.textContent = '';
+        log.appendChild(bubble(m, false));
+        log.scrollTop = log.scrollHeight;
+        A.socialRead(chatWith.uuid);
+      } else toast(m.from_name + ': ' + (m.body.length > 60 ? m.body.slice(0, 60) + '...' : m.body), [['Open', () => { const f = soc.friends.find((x) => x.uuid === m.from_uuid); go('friends'); if (f) openChatWith(f); }]]);
+    }
+  });
+  A.onSocial((s) => { soc = s; drawSocial(); showInvites(); });
+  A.socialState().then((s) => { soc = s; updateBadge(); showInvites(); });
+  function setFriendsTab(tab) {
+    ftab = tab;
+    document.querySelectorAll('#ftabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    $('fpane-altair').classList.toggle('hidden', tab !== 'altair');
+    $('fpane-xbox').classList.toggle('hidden', tab !== 'xbox');
+    if (tab === 'xbox') { $('fcount').textContent = ''; loadFriends(false); } else { drawSocial(); if (soc.status === 'on') A.socialRefresh().then((s) => { soc = s; drawSocial(); }); }
+  }
+  $('ftabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setFriendsTab(b.dataset.tab); });
 
   // ================= screenshot gallery =================
   let shots = [];

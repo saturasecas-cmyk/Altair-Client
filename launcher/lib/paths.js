@@ -15,6 +15,7 @@ const p = {
   settings: () => path.join(app.getPath('userData'), 'settings.json'),
   account: () => path.join(app.getPath('userData'), 'account.json'),
   accounts: () => path.join(app.getPath('userData'), 'accounts.json'),
+  social: () => path.join(app.getPath('userData'), 'social.json'),
   thumbs: () => path.join(base(), 'cache', 'thumbs'),
   meta: () => path.join(base(), 'meta.json')
 };

@@ -13,6 +13,7 @@ const DEFAULTS = {
   mode: 'all',
   fx: 'normal',
   fastLaunch: true,
+  social: false,
   jvmArgs: '-XX:+UseG1GC -XX:MaxGCPauseMillis=50 -XX:+UseStringDeduplication'
 };
 

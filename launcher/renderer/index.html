@@ -22,7 +22,7 @@
     <nav id="nav">
       <button class="nav active" data-page="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play</button>
       <button class="nav" data-page="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 3 3 3-4 5 6"/></svg>Gallery</button>
-      <button class="nav" data-page="friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/></svg>Friends</button>
+      <button class="nav" data-page="friends"><b id="fbadge" class="nbadge hidden"></b><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/></svg>Friends</button>
       <button class="nav" data-page="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button>
       <button class="nav" data-page="log"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Log</button>
       <span class="nav-ind" id="nav-ind"></span>
@@ -72,11 +72,34 @@
     <section id="page-friends" class="page hidden">
       <div class="row head friends-head">
         <h2>Friends</h2>
+        <div class="tabs" id="ftabs">
+          <button class="on" data-tab="altair">Altair</button>
+          <button data-tab="xbox">Xbox</button>
+        </div>
         <span id="fcount" class="badge"></span>
-        <input id="fsearch" type="text" placeholder="Search..." class="fsearch">
-        <button id="btn-frefresh" class="ghost small">Refresh</button>
       </div>
-      <div id="flist" class="flist stg"></div>
+
+      <div id="fpane-altair">
+        <div id="sc-msg" class="fempty"></div>
+        <div id="sc-main" class="hidden">
+          <div class="row sc-add">
+            <input id="sc-name" type="text" maxlength="16" placeholder="Add a friend by Minecraft name" spellcheck="false">
+            <button id="sc-addbtn" class="primary small">Add</button>
+            <button id="sc-off" class="ghost small">Disconnect</button>
+          </div>
+          <div id="sc-note" class="mode-desc"></div>
+          <div id="sc-reqs"></div>
+          <div id="sc-list" class="flist"></div>
+        </div>
+      </div>
+
+      <div id="fpane-xbox" class="hidden">
+        <div class="row xbox-tools">
+          <input id="fsearch" type="text" placeholder="Search..." class="fsearch">
+          <button id="btn-frefresh" class="ghost small">Refresh</button>
+        </div>
+        <div id="flist" class="flist stg"></div>
+      </div>
     </section>
 
     <section id="page-settings" class="page hidden">
@@ -166,6 +189,23 @@
       </div>
     </div>
   </div>
+
+  <div id="cmodal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Chat">
+    <div class="sheet narrow chat">
+      <div class="sheet-head">
+        <h3 id="chat-title">Chat</h3>
+        <button id="cmodal-close" class="wbtn x" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></button>
+      </div>
+      <div id="chat-log" class="chat-log"></div>
+      <div class="row chat-send">
+        <input id="chat-input" type="text" maxlength="500" placeholder="Write a message..." autocomplete="off">
+        <button id="chat-btn" class="primary small">Send</button>
+      </div>
+      <div id="chat-err" class="mode-desc"></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
 
   <div id="lightbox" class="modal hidden" role="dialog" aria-modal="true" aria-label="Screenshot">
     <button id="lb-prev" class="lb-nav prev" aria-label="Previous">&#8249;</button>

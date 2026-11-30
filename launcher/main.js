@@ -67,6 +67,7 @@ const ui = {
     emitProgress(true);
     // Close the window while Minecraft runs: frees the whole renderer process. It is recreated when the game exits.
     gameRunning = true;
+    require('./lib/social').setPlaying({ version: store.getSettings().version, mode: store.getSettings().mode });
     if (win && !win.isDestroyed()) win.destroy();
     win = null;
   }
@@ -144,6 +145,9 @@ app.whenReady().then(() => {
   registerProtocol();
   if (!app.requestSingleInstanceLock()) return app.quit();
   createWindow();
+  const social = require('./lib/social');
+  social.configure({ emit: send, windowOpen: () => !!win && !win.isDestroyed() });
+  if (store.getSettings().social) setTimeout(() => social.start(), 1500);
 });
 app.on('window-all-closed', () => {
   if (!gameRunning) app.quit(); // keep the process alive while the game runs so we can reopen
@@ -157,6 +161,7 @@ ipcMain.handle('save-settings', (_e, patch) => {
 ipcMain.handle('login-microsoft', async () => {
   try {
     await auth.addMicrosoft();
+    require('./lib/social').accountChanged();
     return { ok: true, state: stateFor() };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e) };
@@ -169,11 +174,24 @@ ipcMain.handle('login-offline', (_e, name) => {
 ipcMain.handle('switch-account', (_e, id) => {
   auth.switchTo(id);
   setTimeout(prewarm, 100);
+  require('./lib/social').accountChanged();
   return stateFor();
 });
 ipcMain.handle('remove-account', (_e, id) => {
   auth.remove(id);
+  require('./lib/social').accountChanged();
   return stateFor();
+});
+ipcMain.handle('social-state', () => require('./lib/social').state());
+ipcMain.handle('social-enable', (_e, on) => require('./lib/social').enable(on));
+ipcMain.handle('social-refresh', () => require('./lib/social').refresh());
+ipcMain.handle('social-read', (_e, uuid) => require('./lib/social').read(uuid));
+ipcMain.handle('social-call', async (_e, path, body) => {
+  try {
+    return { ok: true, data: await require('./lib/social').call(path, body) };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
 });
 ipcMain.handle('gallery-list', (_e, force) => require('./lib/gallery').list(!!force));
 ipcMain.handle('gallery-action', async (_e, id, action) => {
@@ -220,6 +238,7 @@ ipcMain.handle('play', async (_e, mc) => {
     flushLog();
     send('busy', false);
     gameRunning = false;
+    require('./lib/social').setPlaying(null);
     if (!win || win.isDestroyed()) createWindow(); // the game closed: bring the launcher back
     else {
       win.show();
