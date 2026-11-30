@@ -166,7 +166,7 @@ public final class ShareWorld {
         if (g) {
             say(mc, "World shared. Friends can join from the Altair Launcher (Friends > Join). Hold the voice key to talk to nearby players.");
         } else {
-            say(mc, "World open, but your router did not accept UPnP, so friends outside your network cannot reach it. Enable UPnP in the router.");
+            say(mc, "Your router did not accept UPnP, so friends will connect through the Altair relay (a bit slower). Keep the Altair Launcher open.");
         }
     }
 
