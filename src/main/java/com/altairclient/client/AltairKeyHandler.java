@@ -99,6 +99,14 @@ public final class AltairKeyHandler {
             CATEGORY
     );
 
+    // Hold to talk in proximity voice chat.
+    public static final KeyMapping VOICE_KEY = new KeyMapping(
+            "key.altairclient.voice",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_G,
+            CATEGORY
+    );
+
     // Dynamic Island: expandir/cerrar, pausa y siguiente canción.
     public static final KeyMapping ISLAND_KEY = new KeyMapping(
             "key.altairclient.island",
@@ -213,6 +221,7 @@ public final class AltairKeyHandler {
         event.register(WEATHER_CHANGER_KEY);
         event.register(BLOCK_OUTLINE_KEY);
         event.register(CROSSHAIR_KEY);
+        event.register(VOICE_KEY);
     }
 
     /** Antes de cada tick: el giro del ratón pasa a la cámara y la cámara se mueve con WASD. */
@@ -257,6 +266,8 @@ public final class AltairKeyHandler {
         CPSCounter.getInstance().poll();
 
         AutoRespawn.tick(minecraft);
+        com.altairclient.modules.mods.ShareWorld.tick(minecraft);
+        com.altairclient.modules.mods.VoiceChat.tick(minecraft);
         com.altairclient.modules.mods.ShareWorld.tick(minecraft);
         com.altairclient.modules.mods.VoiceChat.tick(minecraft);
         DamageIndicator.getInstance().tick(minecraft);

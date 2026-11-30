@@ -1678,8 +1678,8 @@ public final class AltairScreen extends Screen {
 
         allModules.add(new ModuleEntry(
                 "Share World",
-                "Compartir mundo",
-                "Abre tu mundo de un jugador a los amigos del Altair Launcher (abre el puerto con UPnP). Ellos entran desde Friends > Join. Solo pueden quedarse tus amigos del launcher.",
+                "Open your world to friends",
+                "Opens your single-player world to your Altair Launcher friends (opens the port with UPnP). They join from Friends > Join in the launcher. Only your launcher friends can stay.",
                 Category.MISC,
                 "\u2194",
                 () -> com.altairclient.modules.mods.ShareWorld.toggle(),
@@ -1688,8 +1688,8 @@ public final class AltairScreen extends Screen {
 
         allModules.add(new ModuleEntry(
                 "Proximity Voice",
-                "Voz de proximidad",
-                "Habla con los jugadores cercanos (40 bloques) manteniendo la tecla de voz (G por defecto) en un mundo compartido. Necesita micrófono.",
+                "Talk to nearby players",
+                "Talk to players within 40 blocks by holding the voice key (G by default) in a shared world. Needs a microphone.",
                 Category.MISC,
                 "\u266B",
                 () -> com.altairclient.modules.mods.VoiceChat.toggle(),
