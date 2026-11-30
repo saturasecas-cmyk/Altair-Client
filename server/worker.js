@@ -89,10 +89,13 @@ const routes = {
     const version = /^[0-9A-Za-z.\-]{1,16}$/.test(String(b.version || '')) ? b.version : null;
     const mode = MODES.includes(b.mode) ? b.mode : null;
     const afterMsg = Number.isInteger(b.afterMsg) ? b.afterMsg : 0;
+    const h = b.host || {};
+    const hosting = state === 'playing' && /^(\d{1,3}\.){3}\d{1,3}$/.test(String(h.ip || '')) && Number.isInteger(h.port) && h.port > 1023 && h.port < 65536;
+    const voice = hosting && Number.isInteger(h.voice) && h.voice > 1023 && h.voice < 65536 ? h.voice : null;
 
     const [, friends, incoming, outgoing, msgs, invites] = await env.DB.batch([
-      env.DB.prepare('UPDATE users SET last_seen = ?, state = ?, version = ?, mode = ? WHERE uuid = ?').bind(now, state, state === 'playing' ? version : null, state === 'playing' ? mode : null, me.uuid),
-      env.DB.prepare(`SELECT u.uuid, u.name, u.last_seen, u.state, u.version, u.mode FROM friends f
+      env.DB.prepare('UPDATE users SET last_seen = ?, state = ?, version = ?, mode = ?, host_ip = ?, host_port = ?, voice_port = ? WHERE uuid = ?').bind(now, state, state === 'playing' ? version : null, state === 'playing' ? mode : null, hosting ? h.ip : null, hosting ? h.port : null, voice, me.uuid),
+      env.DB.prepare(`SELECT u.uuid, u.name, u.last_seen, u.state, u.version, u.mode, u.host_ip, u.host_port, u.voice_port FROM friends f
         JOIN users u ON u.uuid = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
         WHERE (f.a = ?1 OR f.b = ?1) AND f.status = 'accepted'`).bind(me.uuid),
       env.DB.prepare(`SELECT u.uuid, u.name, f.created FROM friends f JOIN users u ON u.uuid = f.requester
@@ -101,7 +104,7 @@ const routes = {
         WHERE (f.a = ?1 OR f.b = ?1) AND f.status = 'pending' AND f.requester = ?1`).bind(me.uuid),
       env.DB.prepare(`SELECT m.id, m.from_uuid, u.name AS from_name, m.body, m.ts FROM messages m JOIN users u ON u.uuid = m.from_uuid
         WHERE m.to_uuid = ?1 AND m.id > ?2 ORDER BY m.id LIMIT 100`).bind(me.uuid, afterMsg),
-      env.DB.prepare(`SELECT i.id, i.from_uuid, u.name AS from_name, i.version, i.mode, i.ts FROM invites i JOIN users u ON u.uuid = i.from_uuid
+      env.DB.prepare(`SELECT i.id, i.from_uuid, u.name AS from_name, i.version, i.mode, i.ts, u.host_ip, u.host_port, u.voice_port, u.last_seen FROM invites i JOIN users u ON u.uuid = i.from_uuid
         WHERE i.to_uuid = ?1 AND i.state = 'pending' AND i.ts > ?2 ORDER BY i.id DESC LIMIT 20`).bind(me.uuid, now - 10 * 60000)
     ]);
 
@@ -116,12 +119,12 @@ const routes = {
       now,
       friends: friends.results.map((f) => {
         const online = f.last_seen > now - ONLINE_MS;
-        return { uuid: f.uuid, name: f.name, online, state: online ? f.state : 'offline', version: online && f.state === 'playing' ? f.version : null, mode: online && f.state === 'playing' ? f.mode : null, lastSeen: f.last_seen };
+        return { uuid: f.uuid, name: f.name, online, state: online ? f.state : 'offline', version: online && f.state === 'playing' ? f.version : null, mode: online && f.state === 'playing' ? f.mode : null, host: online && f.state === 'playing' && f.host_port ? { ip: f.host_ip, port: f.host_port, voice: f.voice_port } : null, lastSeen: f.last_seen };
       }),
       incoming: incoming.results,
       outgoing: outgoing.results,
       messages: msgs.results,
-      invites: invites.results
+      invites: invites.results.map((i) => ({ id: i.id, from_uuid: i.from_uuid, from_name: i.from_name, version: i.version, mode: i.mode, ts: i.ts, host: i.host_port && i.last_seen > now - ONLINE_MS ? { ip: i.host_ip, port: i.host_port, voice: i.voice_port } : null }))
     });
   },
 

@@ -9,3 +9,7 @@ CREATE INDEX IF NOT EXISTS idx_msg_to ON messages(to_uuid, id);
 CREATE INDEX IF NOT EXISTS idx_msg_pair ON messages(from_uuid, to_uuid, id);
 CREATE TABLE IF NOT EXISTS invites(id INTEGER PRIMARY KEY AUTOINCREMENT, from_uuid TEXT NOT NULL, to_uuid TEXT NOT NULL, version TEXT, mode TEXT, ts INTEGER NOT NULL, state TEXT DEFAULT 'pending');
 CREATE INDEX IF NOT EXISTS idx_inv_to ON invites(to_uuid, state);
+-- v2 (launcher 1.7.0): shared worlds
+ALTER TABLE users ADD COLUMN host_ip TEXT;
+ALTER TABLE users ADD COLUMN host_port INTEGER;
+ALTER TABLE users ADD COLUMN voice_port INTEGER;

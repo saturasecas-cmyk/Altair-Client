@@ -20,7 +20,7 @@ contextBridge.exposeInMainWorld('altair', {
   onSocialMsg: (cb) => on('social-msg', cb),
   pickFolder: () => ipcRenderer.invoke('pick-folder'),
   openFolder: (which) => ipcRenderer.invoke('open-folder', which),
-  play: (mc) => ipcRenderer.invoke('play', mc),
+  play: (mc, join) => ipcRenderer.invoke('play', mc, join),
   win: (action) => ipcRenderer.send('win', action),
   onLog: (cb) => on('log', cb),
   onStatus: (cb) => on('status', cb),

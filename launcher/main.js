@@ -214,7 +214,7 @@ ipcMain.handle('open-folder', (_e, which) => {
   ensure(dir);
   shell.openPath(dir);
 });
-ipcMain.handle('play', async (_e, mc) => {
+ipcMain.handle('play', async (_e, mc, joinReq) => {
   const { play } = require('./lib/game'); // lazy: keeps startup fast
   if (busy) return { ok: false, error: 'Another operation is already running.' };
   const entry = manifest.versions.find((v) => v.mc === mc);
@@ -223,7 +223,11 @@ ipcMain.handle('play', async (_e, mc) => {
   store.saveSettings({ version: mc });
   try {
     send('busy', true);
-    const code = await play(entry, manifest.repo, store.getSettings(), ui);
+    let join = null;
+    if (joinReq && /^(\d{1,3}\.){3}\d{1,3}$/.test(String(joinReq.ip)) && Number.isInteger(joinReq.port) && joinReq.port > 1023 && joinReq.port < 65536) {
+      join = { ip: joinReq.ip, port: joinReq.port, voice: Number.isInteger(joinReq.voice) ? joinReq.voice : 0 };
+    }
+    const code = await play(entry, manifest.repo, store.getSettings(), ui, join);
     flushLog();
     ui.status('Minecraft closed (exit code ' + code + ').');
     return { ok: true, code, state: stateFor() };

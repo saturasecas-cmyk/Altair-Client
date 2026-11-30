@@ -4,6 +4,7 @@ const fs = require('fs');
 const { safeStorage } = require('electron');
 const store = require('./store');
 const auth = require('./auth');
+const path = require('path');
 const { p } = require('./paths');
 
 const BASE = 'https://altair-social.saturasecas.workers.dev';
@@ -16,6 +17,10 @@ let playing = null; // { version, mode }
 let syncing = null;
 let openChat = null;
 let unread = {};
+let shareTimer = null;
+let lastShare = '';
+let ipCache = { ip: null, at: 0 };
+let friendsFile = '';
 let handlers = { emit: () => {}, windowOpen: () => true };
 
 function blank(status) {
@@ -122,6 +127,36 @@ function push() {
   handlers.emit('social', snap);
 }
 
+const configDir = () => path.join(p.base(), 'config'); // same folder the game gets as -Daltair.configDir
+
+function readShare() {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(configDir(), 'altair-share.json'), 'utf8'));
+    return Number.isInteger(j.port) ? j : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function publicIp() {
+  if (ipCache.ip && Date.now() - ipCache.at < 10 * 60000) return ipCache.ip;
+  try {
+    const r = await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(6000) }); // IPv4 only
+    const t = (await r.text()).trim();
+    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(t)) ipCache = { ip: t, at: Date.now() };
+  } catch (e) { /* keep the old one */ }
+  return ipCache.ip;
+}
+/** Tells the mod who your friends are: only they may stay in a world you share. */
+function writeFriends(list) {
+  try {
+    const names = JSON.stringify(list.map((f) => f.name));
+    if (names === friendsFile) return;
+    friendsFile = names;
+    fs.mkdirSync(configDir(), { recursive: true });
+    fs.writeFileSync(path.join(configDir(), 'altair-friends.json'), names);
+  } catch (e) { /* best effort */ }
+}
+
 async function doSync() {
   const s = store.getSettings();
   const acc = auth.current();
@@ -132,6 +167,11 @@ async function doSync() {
     const entry = readAll()[acc.id] || {};
     const first = entry.lastMsg === undefined;
     const body = { state: playing ? 'playing' : 'online', version: playing && playing.version, mode: playing && playing.mode, afterMsg: first ? 0 : entry.lastMsg };
+    if (playing) {
+      const share = readShare();
+      const ip = share ? await publicIp() : null;
+      if (share && ip) body.host = { ip, port: share.port, voice: share.voice };
+    }
     let r = await call(acc, '/sync', body);
     if (first) { // old history is not "unread": skip to the newest message id
       let last = 0;
@@ -152,6 +192,7 @@ async function doSync() {
       }
       handlers.emit('social-msg', fresh);
     }
+    writeFriends(r.friends);
     snap = { status: 'on', me: r.me, friends: r.friends, incoming: r.incoming, outgoing: r.outgoing, invites: r.invites, unread, error: '' };
   } catch (e) {
     snap = Object.assign({}, snap, { status: snap.status === 'on' ? 'on' : 'error', error: String(e.message || e) });
@@ -199,6 +240,21 @@ module.exports = {
   async refresh() { await sync(); return snap; },
   setPlaying(info) {
     playing = info || null;
+    clearInterval(shareTimer);
+    shareTimer = null;
+    lastShare = '';
+    try { fs.unlinkSync(path.join(configDir(), 'altair-share.json')); } catch (e) { /* none (stale files from a crash are removed here) */ }
+    if (playing) { // the mod writes altair-share.json when the world is shared: announce it quickly
+      shareTimer = setInterval(() => {
+        const sh = readShare();
+        const sig = sh ? sh.port + ':' + sh.voice : '';
+        if (sig !== lastShare) {
+          lastShare = sig;
+          if (store.getSettings().social) sync();
+        }
+      }, 6000);
+      if (shareTimer.unref) shareTimer.unref();
+    }
     if (store.getSettings().social) sync().then(schedule);
   },
   accountChanged() {
