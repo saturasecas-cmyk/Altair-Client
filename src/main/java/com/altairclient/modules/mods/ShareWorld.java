@@ -98,7 +98,7 @@ public final class ShareWorld {
                 try (ServerSocket s = new ServerSocket(0)) {
                     gamePort = s.getLocalPort();
                 }
-                if (!srv.publishServer(srv.getDefaultGameType(), false, gamePort)) {
+                if (!publish(srv, gamePort)) {
                     working = false;
                     enabled = false;
                     say(mc, "Could not open the world to friends.");
@@ -120,6 +120,28 @@ public final class ShareWorld {
             enabled = false;
             say(mc, "Could not share the world: " + e.getMessage());
         }
+    }
+
+    /** 26.x replaced publishServer(GameType, cheats, port) with a MultiplayerScope: pick the LAN scope by reflection. */
+    private static boolean publish(IntegratedServer srv, int gamePort) throws Exception {
+        for (java.lang.reflect.Method m : IntegratedServer.class.getMethods()) {
+            Class<?>[] pt = m.getParameterTypes();
+            if (m.getName().equals("publishServer") && pt.length == 2 && pt[0].isEnum() && pt[1] == int.class) {
+                Object scope = null;
+                for (Object c : pt[0].getEnumConstants()) {
+                    String n = c.toString().toUpperCase(Locale.ROOT);
+                    if (n.contains("LAN") && scope == null) {
+                        scope = c;
+                    }
+                }
+                if (scope == null) {
+                    scope = pt[0].getEnumConstants()[0];
+                }
+                AltairClient.LOGGER.info("[Altair] Publishing world with scope {}", scope);
+                return (Boolean) m.invoke(srv, scope, gamePort);
+            }
+        }
+        return false;
     }
 
     private static void finishStart(Minecraft mc, int gamePort, int voicePort, boolean g, boolean v) {
