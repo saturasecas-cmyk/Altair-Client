@@ -383,7 +383,7 @@
         el('div', 'fstatus' + (f.online ? ' on' : ''), f.state === 'playing' ? 'Playing Minecraft ' + f.version + ' · ' + (MODE_NAME[f.mode] || f.mode) + (f.host ? ' · world open' : '') : f.online ? 'Online in the launcher' : ago(f.lastSeen)));
       const acts = el('div', 'facts');
       const n = soc.unread[f.uuid] || 0;
-      if (f.host) acts.appendChild(sbtn('Join', 'ok', () => joinWorld(f.host, f.version, f.mode, f.name)));
+      if (f.host) acts.appendChild(sbtn('Join', 'ok', () => joinWorld(f.host, f.version, f.mode, f.name, f.uuid)));
       const chat = sbtn('Chat', '', () => openChatWith(f));
       if (n) chat.appendChild(el('b', 'nbadge inline', String(n)));
       const inv = sbtn('Invite', '', () => invite(f));
@@ -432,7 +432,7 @@
     drawSocial();
   });
   // join a friend's shared world: same version and mode, straight into their world, with proximity voice
-  async function joinWorld(host, version, mode, name) {
+  async function joinWorld(host, version, mode, name, hostUuid) {
     if (busy) return;
     if (!state.account) { setStatus('Add a profile first.', true); return; }
     if (!state.versions.some((v) => v.mc === version)) { toast('This launcher does not know version ' + version + '.'); return; }
@@ -443,7 +443,7 @@
     go('play');
     setBusy(true);
     setStatus('Joining ' + name + "'s world...");
-    const r = await A.play(version, host);
+    const r = await A.play(version, Object.assign({}, host, { hostUuid }));
     setBusy(false);
     if (r && r.ok) { state = r.state; render(); } else if (r) setStatus('Error: ' + r.error, true);
   }
@@ -455,7 +455,7 @@
       toast(i.from_name + (i.host ? ' invites you to join their world on Minecraft ' : ' invites you to play Minecraft ') + i.version + ' (' + (MODE_NAME[i.mode] || i.mode) + ')', [
         [i.host ? 'Join world' : 'Accept', async () => {
           A.socialCall('/invite/respond', { id: i.id, accept: true });
-          if (i.host) { joinWorld(i.host, i.version, i.mode, i.from_name); return; }
+          if (i.host) { joinWorld(i.host, i.version, i.mode, i.from_name, i.from_uuid); return; }
           if (state.versions.some((v) => v.mc === i.version)) {
             state = await A.saveSettings({ version: i.version, mode: i.mode });
             selected = i.version;

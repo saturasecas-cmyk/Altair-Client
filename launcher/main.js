@@ -220,12 +220,27 @@ ipcMain.handle('play', async (_e, mc, joinReq) => {
   const entry = manifest.versions.find((v) => v.mc === mc);
   if (!entry) return { ok: false, error: 'Unknown version: ' + mc };
   busy = true;
+  let relayConn = null;
   store.saveSettings({ version: mc });
   try {
     send('busy', true);
     let join = null;
-    if (joinReq && /^(\d{1,3}\.){3}\d{1,3}$/.test(String(joinReq.ip)) && Number.isInteger(joinReq.port) && joinReq.port > 1023 && joinReq.port < 65536) {
-      join = { ip: joinReq.ip, port: joinReq.port, voice: Number.isInteger(joinReq.voice) ? joinReq.voice : 0 };
+    const jr = joinReq || {};
+    if (jr.port && Number.isInteger(jr.port) && jr.port > 1023 && jr.port < 65536) {
+      const ipOk = /^(\d{1,3}\.){3}\d{1,3}$/.test(String(jr.ip || ''));
+      const voice = Number.isInteger(jr.voice) ? jr.voice : 0;
+      const relay = require('./lib/relay');
+      if (ipOk) {
+        ui.status('Checking the connection to the world...');
+        if (await relay.connectsTo(jr.ip, jr.port, 3500)) join = { ip: jr.ip, port: jr.port, voice };
+      }
+      if (!join) { // the router did not let us in: go through the Altair relay
+        const token = require('./lib/social').sessionToken();
+        if (!jr.relay || !token || !/^[a-f0-9]{32}$/.test(String(jr.hostUuid || ''))) throw new Error('Could not reach that world. Turn on Altair friends and try again.');
+        ui.status('Connecting through the Altair relay...');
+        relayConn = await relay.joinVia({ token, hostUuid: jr.hostUuid, log: ui.log });
+        join = { ip: '127.0.0.1', port: relayConn.port, voice: voice ? relayConn.voicePort : 0 };
+      }
     }
     const code = await play(entry, manifest.repo, store.getSettings(), ui, join);
     flushLog();
@@ -237,6 +252,7 @@ ipcMain.handle('play', async (_e, mc, joinReq) => {
     ui.status('Error: ' + msg);
     return { ok: false, error: msg };
   } finally {
+    if (relayConn) relayConn.close();
     busy = false;
     tasks.clear();
     flushLog();

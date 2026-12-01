@@ -1,6 +1,6 @@
 {
   "name": "altair-launcher",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Launcher de Minecraft para Altair Client",
   "main": "main.js",
   "author": "Altair Client",
@@ -13,7 +13,8 @@
     "extract-zip": "^2.0.1",
     "minecraft-launcher-core": "^3.18.2",
     "msmc": "^5.0.5",
-    "@fontsource/pixelify-sans": "^5.1.0"
+    "@fontsource/pixelify-sans": "^5.1.0",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "electron": "^33.2.0",

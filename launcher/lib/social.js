@@ -6,6 +6,7 @@ const store = require('./store');
 const auth = require('./auth');
 const path = require('path');
 const { p } = require('./paths');
+const relay = require('./relay');
 
 const BASE = 'https://altair-social.saturasecas.workers.dev';
 const PATHS = new Set(['/friends/request', '/friends/respond', '/friends/remove', '/chat/send', '/chat/history', '/invite/send', '/invite/respond']);
@@ -18,6 +19,7 @@ let syncing = null;
 let openChat = null;
 let unread = {};
 let shareTimer = null;
+let hostRelay = null;
 let lastShare = '';
 let ipCache = { ip: null, at: 0 };
 let friendsFile = '';
@@ -169,8 +171,7 @@ async function doSync() {
     const body = { state: playing ? 'playing' : 'online', version: playing && playing.version, mode: playing && playing.mode, afterMsg: first ? 0 : entry.lastMsg };
     if (playing) {
       const share = readShare();
-      const ip = share ? await publicIp() : null;
-      if (share && ip) body.host = { ip, port: share.port, voice: share.voice };
+      if (share) body.host = { ip: share.upnp ? await publicIp() : null, port: share.port, voice: share.voice }; // no ip = relay only
     }
     let r = await call(acc, '/sync', body);
     if (first) { // old history is not "unread": skip to the newest message id
@@ -243,11 +244,14 @@ module.exports = {
     clearInterval(shareTimer);
     shareTimer = null;
     lastShare = '';
+    if (hostRelay) { hostRelay.stop(); hostRelay = null; }
     try { fs.unlinkSync(path.join(configDir(), 'altair-share.json')); } catch (e) { /* none (stale files from a crash are removed here) */ }
     if (playing) { // the mod writes altair-share.json when the world is shared: announce it quickly
       shareTimer = setInterval(() => {
         const sh = readShare();
         const sig = sh ? sh.port + ':' + sh.voice : '';
+        if (sh && !hostRelay && cur) hostRelay = relay.startHost({ getToken: () => cur && cur.token, gamePort: sh.port, voicePort: sh.voice });
+        if (!sh && hostRelay) { hostRelay.stop(); hostRelay = null; }
         if (sig !== lastShare) {
           lastShare = sig;
           if (store.getSettings().social) sync();
@@ -270,6 +274,10 @@ module.exports = {
     const r = await call(acc, path, body);
     if (path !== '/chat/send' && path !== '/chat/history') sync(); // refresh lists right away
     return r;
+  },
+  sessionToken() {
+    const acc = auth.current();
+    return acc && acc.type === 'microsoft' && restore(acc) ? cur.token : null;
   },
   read(uuid) {
     openChat = uuid || null;
