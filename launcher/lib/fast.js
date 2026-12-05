@@ -41,13 +41,13 @@ function requiredPaths(args) {
 }
 
 function save(mc, mode, key, args, auth) {
-  writeJson(file(mc, mode), { key, args: mask(args, auth) });
+  writeJson(file(mc, mode), { key, args: mask(args.map(String), auth) }); // MCLC may hand over numbers (window size)
 }
 
 function load(mc, mode, key, auth) {
   const d = readJson(file(mc, mode), null);
   if (!d || d.key !== key || !Array.isArray(d.args)) return null;
-  const args = unmask(d.args, auth);
+  const args = unmask(d.args.map(String), auth);
   for (const f of requiredPaths(args)) {
     if (!fs.existsSync(f)) return null; // something was deleted: use the full launcher again
   }

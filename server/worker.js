@@ -59,11 +59,17 @@ const routes = {
     const row = await env.DB.prepare('SELECT name_lc, expires FROM nonces WHERE nonce = ?').bind(nonce).first();
     await env.DB.prepare('DELETE FROM nonces WHERE nonce = ?').bind(nonce).run(); // single use
     if (!row || row.expires < Date.now() || row.name_lc !== name.toLowerCase()) return err(401, 'Challenge expired');
-    const res = await fetch('https://sessionserver.mojang.com/session/minecraft/hasJoined?username=' + encodeURIComponent(name) + '&serverId=' + nonce);
-    if (res.status !== 200) return err(401, 'Minecraft could not verify this account');
+    // Mojang can take a moment to publish the join: ask up to 3 times
+    let res = null;
+    for (let i = 0; i < 3; i++) {
+      res = await fetch('https://sessionserver.mojang.com/session/minecraft/hasJoined?username=' + encodeURIComponent(name) + '&serverId=' + nonce, { headers: { 'user-agent': 'AltairLauncher/1.9 (social)' } });
+      if (res.status === 200) break;
+      await new Promise((r) => setTimeout(r, 600));
+    }
+    if (res.status !== 200) return err(401, 'Minecraft could not verify this account (Mojang answered ' + res.status + ')');
     const prof = await res.json();
     const uuid = String(prof.id || '').toLowerCase();
-    if (!/^[a-f0-9]{32}$/.test(uuid)) return err(401, 'Minecraft could not verify this account');
+    if (!/^[a-f0-9]{32}$/.test(uuid)) return err(401, 'Minecraft could not verify this account (no profile)');
     const now = Date.now();
     const token = rand(32);
     await env.DB.batch([
