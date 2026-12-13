@@ -45,13 +45,28 @@ function emitProgress(force) {
   }
   send('progress', { label: labels.join(' + '), done, total, active: tasks.size });
 }
+// The log also goes to launcher.log (in the launcher folder) so it survives closing the launcher or a game crash.
+let logFile = null;
+function writeLogFile(line) {
+  try {
+    const fs = require('fs');
+    if (!logFile) {
+      logFile = require('path').join(require('./lib/paths').p.base(), 'launcher.log');
+      try { if (fs.statSync(logFile).size > 1024 * 1024) fs.writeFileSync(logFile, ''); } catch (e) { /* new file */ }
+      fs.appendFileSync(logFile, '\n===== ' + new Date().toISOString() + ' =====\n');
+    }
+    fs.appendFileSync(logFile, line + '\n');
+  } catch (e) { /* logging must never break the launcher */ }
+}
 const ui = {
   log: (m) => {
     logBuf.push(String(m));
+    writeLogFile(String(m));
     if (!logTimer) logTimer = setTimeout(flushLog, 100);
   },
   status: (m) => {
     lastStatus = String(m);
+    writeLogFile('[status] ' + lastStatus);
     send('status', lastStatus);
   },
   progress: (label, done, total) => {
