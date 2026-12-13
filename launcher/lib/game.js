@@ -55,12 +55,12 @@ async function play(entry, repo, settings, ui, join) {
       ui.status('Starting Minecraft ' + entry.mc + ' (fast launch)...');
       ui.log('Fast launch: ' + args.length + ' arguments replayed.');
       const t0 = Date.now();
-      const code = await fast.run(javaExe, args, instance, ui);
-      if (code !== 0 && Date.now() - t0 < 8000) {
-        ui.log('The fast launch exited quickly (code ' + code + '); the next start will use the full launcher.');
-        fast.invalidate(entry.mc, mode);
-      }
-      return code;
+      // java.exe (hidden window), not javaw.exe: that way Java's own error messages reach the Log
+      const code = await fast.run(java, args, instance, ui);
+      if (code === 0 || Date.now() - t0 >= 20000) return code;
+      // It died right away: forget the recording and start again with the full launcher so the game still opens
+      ui.log('The fast launch exited after ' + Math.round((Date.now() - t0) / 1000) + ' s (code ' + code + '). Starting with the full launcher instead.');
+      fast.invalidate(entry.mc, mode);
     }
   }
 
