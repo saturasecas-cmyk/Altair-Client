@@ -51,7 +51,7 @@ function writeLogFile(line) {
   try {
     const fs = require('fs');
     if (!logFile) {
-      logFile = require('path').join(require('./lib/paths').p.base(), 'launcher.log');
+      logFile = path.join(p.base(), 'launcher.log');
       try { if (fs.statSync(logFile).size > 1024 * 1024) fs.writeFileSync(logFile, ''); } catch (e) { /* new file */ }
       fs.appendFileSync(logFile, '\n===== ' + new Date().toISOString() + ' =====\n');
     }
@@ -82,7 +82,6 @@ const ui = {
     emitProgress(true);
     // Close the window while Minecraft runs: frees the whole renderer process. It is recreated when the game exits.
     gameRunning = true;
-    require('./lib/social').setPlaying({ version: store.getSettings().version, mode: store.getSettings().mode });
     if (win && !win.isDestroyed()) win.destroy();
     win = null;
   }
@@ -160,9 +159,6 @@ app.whenReady().then(() => {
   registerProtocol();
   if (!app.requestSingleInstanceLock()) return app.quit();
   createWindow();
-  const social = require('./lib/social');
-  social.configure({ emit: send, windowOpen: () => !!win && !win.isDestroyed() });
-  if (store.getSettings().social) setTimeout(() => social.start(), 1500);
 });
 app.on('window-all-closed', () => {
   if (!gameRunning) app.quit(); // keep the process alive while the game runs so we can reopen
@@ -176,7 +172,6 @@ ipcMain.handle('save-settings', (_e, patch) => {
 ipcMain.handle('login-microsoft', async () => {
   try {
     await auth.addMicrosoft();
-    require('./lib/social').accountChanged();
     return { ok: true, state: stateFor() };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e) };
@@ -189,24 +184,11 @@ ipcMain.handle('login-offline', (_e, name) => {
 ipcMain.handle('switch-account', (_e, id) => {
   auth.switchTo(id);
   setTimeout(prewarm, 100);
-  require('./lib/social').accountChanged();
   return stateFor();
 });
 ipcMain.handle('remove-account', (_e, id) => {
   auth.remove(id);
-  require('./lib/social').accountChanged();
   return stateFor();
-});
-ipcMain.handle('social-state', () => require('./lib/social').state());
-ipcMain.handle('social-enable', (_e, on) => require('./lib/social').enable(on));
-ipcMain.handle('social-refresh', () => require('./lib/social').refresh());
-ipcMain.handle('social-read', (_e, uuid) => require('./lib/social').read(uuid));
-ipcMain.handle('social-call', async (_e, path, body) => {
-  try {
-    return { ok: true, data: await require('./lib/social').call(path, body) };
-  } catch (e) {
-    return { ok: false, error: String((e && e.message) || e) };
-  }
 });
 ipcMain.handle('gallery-list', (_e, force) => require('./lib/gallery').list(!!force));
 ipcMain.handle('gallery-action', async (_e, id, action) => {
@@ -229,35 +211,16 @@ ipcMain.handle('open-folder', (_e, which) => {
   ensure(dir);
   shell.openPath(dir);
 });
-ipcMain.handle('play', async (_e, mc, joinReq) => {
+ipcMain.handle('play', async (_e, mc) => {
   const { play } = require('./lib/game'); // lazy: keeps startup fast
   if (busy) return { ok: false, error: 'Another operation is already running.' };
   const entry = manifest.versions.find((v) => v.mc === mc);
   if (!entry) return { ok: false, error: 'Unknown version: ' + mc };
   busy = true;
-  let relayConn = null;
   store.saveSettings({ version: mc });
   try {
     send('busy', true);
-    let join = null;
-    const jr = joinReq || {};
-    if (jr.port && Number.isInteger(jr.port) && jr.port > 1023 && jr.port < 65536) {
-      const ipOk = /^(\d{1,3}\.){3}\d{1,3}$/.test(String(jr.ip || ''));
-      const voice = Number.isInteger(jr.voice) ? jr.voice : 0;
-      const relay = require('./lib/relay');
-      if (ipOk) {
-        ui.status('Checking the connection to the world...');
-        if (await relay.connectsTo(jr.ip, jr.port, 3500)) join = { ip: jr.ip, port: jr.port, voice };
-      }
-      if (!join) { // the router did not let us in: go through the Altair relay
-        const token = require('./lib/social').sessionToken();
-        if (!jr.relay || !token || !/^[a-f0-9]{32}$/.test(String(jr.hostUuid || ''))) throw new Error('Could not reach that world. Turn on Altair friends and try again.');
-        ui.status('Connecting through the Altair relay...');
-        relayConn = await relay.joinVia({ token, hostUuid: jr.hostUuid, log: ui.log });
-        join = { ip: '127.0.0.1', port: relayConn.port, voice: voice ? relayConn.voicePort : 0 };
-      }
-    }
-    const code = await play(entry, manifest.repo, store.getSettings(), ui, join);
+    const code = await play(entry, manifest.repo, store.getSettings(), ui);
     flushLog();
     ui.status('Minecraft closed (exit code ' + code + ').');
     return { ok: true, code, state: stateFor() };
@@ -267,13 +230,11 @@ ipcMain.handle('play', async (_e, mc, joinReq) => {
     ui.status('Error: ' + msg);
     return { ok: false, error: msg };
   } finally {
-    if (relayConn) relayConn.close();
     busy = false;
     tasks.clear();
     flushLog();
     send('busy', false);
     gameRunning = false;
-    require('./lib/social').setPlaying(null);
     if (!win || win.isDestroyed()) createWindow(); // the game closed: bring the launcher back
     else {
       win.show();
