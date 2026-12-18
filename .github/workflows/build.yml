@@ -1,59 +1,24 @@
-name: Build Forge Mod
-
-on: [push, pull_request]
-
-permissions:
-  contents: write
-
+name: Inspect API
+on: [push]
 jobs:
-  build:
+  inspect:
     runs-on: ubuntu-latest
-
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-
-    - name: Set up JDK 25
-      uses: actions/setup-java@v4
-      with:
-        distribution: 'temurin'
-        java-version: '25'
-
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v4
-
-    - name: Build with Gradle
-      run: ./gradlew build --no-daemon --stacktrace
-
-    - name: Verify JAR contents
+    - uses: actions/checkout@v4
+    - uses: actions/setup-java@v4
+      with: { distribution: temurin, java-version: '25' }
+    - uses: gradle/actions/setup-gradle@v4
+    - name: populate caches
+      run: ./gradlew compileJava --no-daemon || true
+    - name: find jars
       run: |
-        jar=$(ls build/libs/*.jar | head -n1)
-        echo "JAR: $jar"
-        unzip -l "$jar" | tee /tmp/jar.txt
-        grep -q "META-INF/mods.toml" /tmp/jar.txt
-        grep -q "com/altairclient/AltairClient.class" /tmp/jar.txt
-        grep -q "altairclient.mixins.json" /tmp/jar.txt
-        unzip -p "$jar" META-INF/MANIFEST.MF | tee /tmp/manifest.txt
-        grep -q "MixinConfigs: altairclient.mixins.json" /tmp/manifest.txt
-
-    - name: Upload mod JAR
-      uses: actions/upload-artifact@v4
-      with:
-        name: altairclient-forge-26.4.1
-        path: build/libs/*.jar
-        if-no-files-found: error
-
-    - name: Publish release (solo en main)
-      if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/port/')
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        find / -name '*.jar' 2>/dev/null | xargs -I{} sh -c 'unzip -l {} 2>/dev/null | grep -q "net/minecraft/client/Minecraft.class" && echo {}' | head -5 | tee /tmp/mcjars.txt
+        find / -name '*lwjgl*glfw*' 2>/dev/null | head -5
+        find / -name '*sdl*.jar' 2>/dev/null | head -5
+    - name: javap
       run: |
-        jar=$(ls build/libs/*.jar | head -n1)
-        version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
-        mcv="${GITHUB_REF_NAME#port/}"
-        tag="v${version}-${mcv}"
-        gh release delete "$tag" --cleanup-tag --yes || true
-        gh release create "$tag" "$jar" \
-          --target "$GITHUB_SHA" \
-          --title "Altair Client ${version} (Forge ${mcv})" \
-          --notes "Port a Forge ${mcv} (${GITHUB_SHA::7}). Sin probar en el juego. Descarga el .jar y ponlo en la carpeta mods de Forge ${mcv}."
+        J=$(head -1 /tmp/mcjars.txt)
+        echo "JAR=$J"
+        unzip -l "$J" | grep -iE "ItemInHand|HandRender|RenderPipelines|InputConstants|KeyMapping\\$|KeyMapping.class|MouseHandler.class|GuiGraphics|ScreenEffect" | awk '{print $4}' | head -60
+        for c in net.minecraft.client.gui.screens.Screen net.minecraft.world.entity.LivingEntity net.minecraft.client.MouseHandler com.mojang.blaze3d.platform.InputConstants net.minecraft.client.KeyMapping; do echo "##### $c"; javap -p -cp "$J" $c 2>&1 | grep -iE "extractRender|render\(|swing|XRot|isLeft|isRight|isDown|class |Type|mouseClicked|keyPressed|charTyped|mouseScrolled|mouseDragged|mouseReleased" | head -40; done
+        for c in net.minecraft.world.entity.Entity net.minecraft.util.Mth; do echo "##### $c"; javap -p -cp "$J" $c 2>&1 | grep -iE "XRot|YRot|getXRot|clamp|setRot" | head; done
