@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[65,)"
+loaderVersion="[68,)"
 license="MIT"
 
 [[mods]]
@@ -14,13 +14,13 @@ Altair Client adaptado para Forge 26.4.1.
 [[dependencies.altairclient]]
 modId="forge"
 mandatory=true
-versionRange="[65,)"
+versionRange="[68,)"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies.altairclient]]
 modId="minecraft"
 mandatory=true
-versionRange="[26.2,26.3)"
+versionRange="[26.4.1,26.5)"
 ordering="NONE"
 side="CLIENT"
