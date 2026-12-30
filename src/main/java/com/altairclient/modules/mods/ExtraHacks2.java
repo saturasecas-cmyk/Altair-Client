@@ -63,7 +63,7 @@ public final class ExtraHacks2 {
                 double dx = t.getX() - p.getX();
                 double dz = t.getZ() - p.getZ();
                 double len = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
-                double radial = Mth.clamp((len - TARGET_STRAFE.a) * 0.3, -0.2, 0.2);
+                double radial = Math.clamp((len - TARGET_STRAFE.a) * 0.3, -0.2, 0.2);
                 double vx = (-dz / len) * 0.26 + (dx / len) * radial;
                 double vz = (dx / len) * 0.26 + (dz / len) * radial;
                 p.setDeltaMovement(vx, dm.y, vz);

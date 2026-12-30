@@ -88,7 +88,7 @@ public final class WorldHacks {
                 BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(n).relative(d.getOpposite(), 0.5),
                         d.getOpposite(), n, false);
                 mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, hit);
-                p.swing(InteractionHand.MAIN_HAND);
+                p.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
                 return true;
             }
         }
@@ -103,7 +103,7 @@ public final class WorldHacks {
         } else {
             mc.gameMode.continueDestroyBlock(pos, Direction.UP);
         }
-        p.swing(InteractionHand.MAIN_HAND);
+        p.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         return true;
     }
 
@@ -262,7 +262,7 @@ public final class WorldHacks {
             BlockPos soil = empty.below();
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(soil).add(0.0, 0.5, 0.0), Direction.UP, soil, false);
             mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, hit);
-            p.swing(InteractionHand.MAIN_HAND);
+            p.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         }
     }
 
@@ -320,7 +320,7 @@ public final class WorldHacks {
                             && p.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) <= (double) BED_AURA.a * BED_AURA.a) {
                         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
                         mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, hit);
-                        p.swing(InteractionHand.MAIN_HAND);
+                        p.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
                         return;
                     }
                 }

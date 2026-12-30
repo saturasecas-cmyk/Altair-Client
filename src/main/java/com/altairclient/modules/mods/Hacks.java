@@ -291,7 +291,7 @@ public final class Hacks {
                 if (Math.abs(dy) < 70.0F) {
                     float k = AIM_ASSIST.b / 100.0F * 0.5F;
                     p.setYRot(p.getYRot() + dy * k);
-                    p.setXRot(Mth.clamp(p.getXRot() + dp * k, -90.0F, 90.0F));
+                    p.setXRot(Math.clamp(p.getXRot() + dp * k, -90.0F, 90.0F));
                 }
             }
         }
@@ -415,7 +415,7 @@ public final class Hacks {
             if (e instanceof EndCrystal && e.distanceToSqr(enemy) < 49.0 && p.distanceToSqr(e) > 4.0
                     && p.distanceToSqr(e) <= range * range) {
                 mc.gameMode.attack(p, e);
-                p.swing(InteractionHand.MAIN_HAND);
+                p.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
                 return;
             }
         }
@@ -466,7 +466,7 @@ public final class Hacks {
         if (best != null) {
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(best).add(0.0, 0.5, 0.0), Direction.UP, best, false);
             mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, hit);
-            p.swing(InteractionHand.MAIN_HAND);
+            p.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         }
     }
 }

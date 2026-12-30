@@ -28,9 +28,9 @@ public abstract class LoadingOverlayMixin {
     @Unique
     private long altair$fadeSeenAt = 0L;
 
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             at = @At("RETURN"), require = 0)
-    private void altair$loadingScreen(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    private void altair$loadingScreen(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (!AltairConfig.isTitleBackground()) {
             return;
         }

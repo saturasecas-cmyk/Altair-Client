@@ -17,7 +17,7 @@ public final class ClearWater {
     public static void register() {
         if (!registered) {
             registered = true;
-            RenderBlockScreenEffectEvent.BUS.addListener(ClearWater::onOverlay);
+            RenderBlockScreenEffectEvent.WaterOverlayEvent.BUS.addListener(ClearWater::onOverlay);
         }
     }
 
@@ -30,7 +30,7 @@ public final class ClearWater {
     }
 
     /** Cancela el filtro azul de estar sumergido. */
-    private static boolean onOverlay(RenderBlockScreenEffectEvent event) {
-        return enabled && String.valueOf(event.getOverlayType()).contains("WATER");
+    private static boolean onOverlay(RenderBlockScreenEffectEvent.WaterOverlayEvent event) {
+        return enabled;
     }
 }

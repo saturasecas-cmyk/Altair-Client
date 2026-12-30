@@ -261,7 +261,10 @@ public class NotesScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        final int mouseX = graphics.mouseX();
+        final int mouseY = graphics.mouseY();
+        final float partialTick = graphics.partialTicks();
         // Sin desenfoque: solo un velo suave para que se lea la ventana
         graphics.fill(0, 0, width, height, 0x40000000);
     }
@@ -758,8 +761,11 @@ public class NotesScreen extends Screen {
     // ==================== Dibujo ====================
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        final int mouseX = g.mouseX();
+        final int mouseY = g.mouseY();
+        final float partialTick = g.partialTicks();
+        super.extractRenderState(g);
         clampWindow();
         if (dirty || lastTextW != contentW() - 8) {
             rebuild();

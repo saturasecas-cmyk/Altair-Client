@@ -9,44 +9,17 @@ jobs:
       with: { distribution: temurin, java-version: '25' }
     - uses: gradle/actions/setup-gradle@v4
     - run: ./gradlew compileJava --no-daemon > /tmp/compile.txt 2>&1 || true
-    - name: dump
+    - name: report
       run: |
+        echo '=====ERRORS'
+        grep -A2 'error:' /tmp/compile.txt | sed 's#.*/java/com/altairclient/##' | cut -c1-260
+        echo '=====DUMP'
         J=$(find / -name 'forge-26.4.1-68.0.1.jar' 2>/dev/null | head -1)
-        echo "JAR=$J"
-        p() { echo "##### $1 /$2/"; javap -p -cp "$J" "$1" 2>&1 | sed 's/net\.minecraft\.//g;s/com\.mojang\.blaze3d\.vertex\.//g' | grep -E "${2:-.}" | cut -c1-330; }
-        p net.minecraft.client.gui.components.AbstractButton 'extract|Sprite'
-        p net.minecraft.client.gui.Hud 'extract'
-        p net.minecraft.client.gui.screens.inventory.EffectsInInventory 'extract'
-        p net.minecraft.client.gui.screens.LevelLoadingScreen 'extract|smoothedProgress'
-        p net.minecraft.client.gui.screens.LoadingOverlay 'extract|currentProgress|fadeOutStart'
-        p net.minecraft.client.gui.components.LogoRenderer 'extract'
-        p net.minecraft.client.gui.screens.TitleScreen 'extract'
-        p net.minecraft.client.Camera 'alignWithEntity|update|Entity entity'
-        p net.minecraft.client.multiplayer.ClientPacketListener ' send\('
-        p net.minecraft.world.level.block.Block 'shouldRenderFace'
-        p net.minecraft.client.particle.ParticleEngine 'createParticle|void add|Particle'
-        p net.minecraft.client.gui.components.PlayerTabOverlay 'getNameForDisplay'
-        p net.minecraft.client.renderer.ScreenEffectRenderer 'renderItemActivation|Activation'
-        p net.minecraft.client.renderer.SkyRenderer '.'
-        p net.minecraft.client.renderer.state.level.SkyRenderState '.'
-        p net.minecraft.client.renderer.LightmapRenderStateExtractor 'extract'
-        p net.minecraft.client.player.LocalPlayer 'aiStep'
-        p 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' 'setFoilType'
-        p net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment 'setupFog'
-        p net.minecraft.client.renderer.fog.environment.LavaFogEnvironment 'setupFog'
-        p net.minecraft.client.renderer.fog.environment.WaterFogEnvironment 'setupFog'
-        p net.minecraft.world.entity.Entity 'isCurrentlyGlowing|getPickRadius'
-        p net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer 'void submit|void apply|void swing'
-        p net.minecraft.world.item.component.SwingAnimation '.'
-        p 'net.minecraft.world.entity.LivingEntity$SwingDescription' '.'
-        echo '##### clock classes'; unzip -l "$J" | awk '{print $4}' | grep -iE 'clock' 
-        p net.minecraft.client.multiplayer.ClientLevel 'lock'
-        p net.minecraft.world.level.Level 'lock'
-        p net.minecraft.client.gui.GuiGraphicsExtractor 'ouse|artial|text|Text|enableScissor|pose|String|centered'
-        p net.minecraft.client.gui.components.Renderable '.'
-        p net.minecraft.client.gui.components.AbstractWidget 'public'
-        p net.minecraft.client.gui.screens.Screen 'public'
-        p net.minecraft.client.gui.components.EditBox 'extract|Hovered'
-        p net.minecraft.client.gui.components.AbstractButton '.'
-        p net.minecraft.client.DeltaTracker 'public'
-        p net.minecraft.client.Minecraft 'getDeltaTracker'
+        p() { echo "##### $1"; javap -p -cp "$J" "$1" 2>&1 | sed 's/net\.minecraft\.//g' | grep -E "${2:-.}" | cut -c1-300; }
+        p net.minecraft.client.ClientClockManager
+        p 'net.minecraft.client.ClientClockManager$ClientClockInstance'
+        p net.minecraft.world.clock.ClockInstance
+        p net.minecraft.world.clock.ClockNetworkState
+        p net.minecraft.client.gui.components.PlayerTabOverlay 'extract|render'
+        p net.minecraft.client.gui.Hud 'ab|Tab'
+        echo '=====END'

@@ -340,13 +340,11 @@ public final class AltairHudEditorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
-    ) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        final int mouseX = graphics.mouseX();
+        final int mouseY = graphics.mouseY();
+        final float partialTick = graphics.partialTicks();
+        super.extractRenderState(graphics);
 
         // Fondo tenue para enfocar la edición
         graphics.fill(0, 0, width, height, 0x44000000);

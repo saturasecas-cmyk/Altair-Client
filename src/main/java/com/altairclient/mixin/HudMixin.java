@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class HudMixin {
 
     @Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true, require = 0)
-    private void altair$crosshair(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {
+    private void altair$crosshair(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (CustomCrosshair.isEnabled()) {
             ci.cancel();
         }
@@ -34,14 +34,14 @@ public abstract class HudMixin {
     }
 
     @Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true, require = 0)
-    private void altair$scoreboard(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {
+    private void altair$scoreboard(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (HudTextures.hideScoreboard()) {
             ci.cancel();
         }
     }
 
     @Inject(method = "extractBossOverlay", at = @At("HEAD"), cancellable = true, require = 0)
-    private void altair$boss(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {
+    private void altair$boss(GuiGraphicsExtractor g, CallbackInfo ci) {
         if (HudTextures.hideBossBar()) {
             ci.cancel();
         }

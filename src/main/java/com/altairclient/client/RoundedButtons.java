@@ -21,7 +21,7 @@ public final class RoundedButtons {
         int y = w.getY();
         int width = w.getWidth();
         int height = w.getHeight();
-        boolean hot = w.isHoveredOrFocused() && w.active;
+        boolean hot = w.isHighlighted() && w.active;
         int edge = !w.active ? EDGE_OFF : hot ? EDGE_HOVER : EDGE;
         int fill = !w.active ? FILL_OFF : hot ? FILL_HOVER : FILL;
         float a = w.getAlpha();

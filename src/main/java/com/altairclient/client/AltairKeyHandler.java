@@ -30,7 +30,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
-import org.lwjgl.glfw.GLFW;
 
 public final class AltairKeyHandler {
 
@@ -41,151 +40,151 @@ public final class AltairKeyHandler {
 
     public static final KeyMapping ZOOM_KEY = new KeyMapping(
             "key.altairclient.zoom",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_C,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_C,
             CATEGORY
     );
 
     public static final KeyMapping MENU_KEY = new KeyMapping(
             "key.altairclient.menu",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_RIGHT_SHIFT,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_RSHIFT,
             CATEGORY
     );
 
     // Activa/desactiva Freecam (el mismo estado que la tarjeta del menú de módulos).
     public static final KeyMapping FREECAM_KEY = new KeyMapping(
             "key.altairclient.freecam",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_V,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_V,
             CATEGORY
     );
 
     // Sin tecla por defecto: se asigna en Controles si se quiere un atajo.
     public static final KeyMapping TOGGLE_SPRINT_KEY = new KeyMapping(
             "key.altairclient.toggle_sprint",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     public static final KeyMapping TOGGLE_SNEAK_KEY = new KeyMapping(
             "key.altairclient.toggle_sneak",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Mantener pulsada: la cámara orbita alrededor del jugador sin girarlo.
     public static final KeyMapping PERSPECTIVE_KEY = new KeyMapping(
             "key.altairclient.perspective",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_LEFT_ALT,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_LALT,
             CATEGORY
     );
 
     public static final KeyMapping SCREENSHOT_KEY = new KeyMapping(
             "key.altairclient.screenshot",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_F9,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_F9,
             CATEGORY
     );
 
     // Sin tecla por defecto: sube la última captura a tu webhook de Discord.
     public static final KeyMapping SCREENSHOT_UPLOAD_KEY = new KeyMapping(
             "key.altairclient.screenshot_upload",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Hold to talk in proximity voice chat.
     public static final KeyMapping VOICE_KEY = new KeyMapping(
             "key.altairclient.voice",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_G,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_G,
             CATEGORY
     );
 
     // Dynamic Island: expandir/cerrar, pausa y siguiente canción.
     public static final KeyMapping ISLAND_KEY = new KeyMapping(
             "key.altairclient.island",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_J,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_J,
             CATEGORY
     );
     public static final KeyMapping ISLAND_PLAY_KEY = new KeyMapping(
             "key.altairclient.island_play",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
     public static final KeyMapping ISLAND_NEXT_KEY = new KeyMapping(
             "key.altairclient.island_next",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
     public static final KeyMapping ISLAND_PREV_KEY = new KeyMapping(
             "key.altairclient.island_prev",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Sin tecla por defecto: activa/desactiva Fullbright.
     public static final KeyMapping FULLBRIGHT_KEY = new KeyMapping(
             "key.altairclient.fullbright",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Sin tecla por defecto: activa/desactiva Custom Nametags.
     public static final KeyMapping NAMETAGS_KEY = new KeyMapping(
             "key.altairclient.nametags",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Sin tecla por defecto: activa/desactiva Better Chat Bubbles.
     public static final KeyMapping CHAT_BUBBLES_KEY = new KeyMapping(
             "key.altairclient.chat_bubbles",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Sin tecla por defecto: se asigna en Controles.
     public static final KeyMapping TIME_CHANGER_KEY = new KeyMapping(
             "key.altairclient.time_changer",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Sin tecla por defecto: se asigna en Controles.
     public static final KeyMapping WEATHER_CHANGER_KEY = new KeyMapping(
             "key.altairclient.weather_changer",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Sin tecla por defecto: se asigna en Controles.
     public static final KeyMapping BLOCK_OUTLINE_KEY = new KeyMapping(
             "key.altairclient.block_outline",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 
     // Sin tecla por defecto: se asigna en Controles.
     public static final KeyMapping CROSSHAIR_KEY = new KeyMapping(
             "key.altairclient.crosshair",
-            InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.Type.KEYBOARD,
+            -1,
             CATEGORY
     );
 

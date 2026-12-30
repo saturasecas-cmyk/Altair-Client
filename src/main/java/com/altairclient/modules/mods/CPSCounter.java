@@ -91,8 +91,8 @@ public class CPSCounter {
             return;
         }
 
-        boolean left = minecraft.mouseHandler.isLeftPressed();
-        boolean right = minecraft.mouseHandler.isRightPressed();
+        boolean left = minecraft.options.keyAttack.isDown();
+        boolean right = minecraft.options.keyUse.isDown();
 
         if (left && !leftWasDown) {
             addLeftClick();

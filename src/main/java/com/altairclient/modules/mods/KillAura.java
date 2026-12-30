@@ -95,7 +95,7 @@ public final class KillAura {
             return;
         }
         mc.gameMode.attack(mc.player, target);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         cooldown = interval - 1;
     }
 

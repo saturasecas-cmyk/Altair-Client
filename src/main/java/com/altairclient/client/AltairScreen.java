@@ -2165,19 +2165,17 @@ public final class AltairScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
-    ) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        final int mouseX = graphics.mouseX();
+        final int mouseY = graphics.mouseY();
+        final float partialTick = graphics.partialTicks();
         if (closing && (System.nanoTime() - closeStart) >= CLOSE_NANOS) {
             if (minecraft != null) {
                 minecraft.gui.setScreen(null);
             }
             return;
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         // 1. Fondo oscuro global
         // Animación de apertura: el fondo se oscurece y el panel crece desde el 94 %.
@@ -2233,7 +2231,7 @@ public final class AltairScreen extends Screen {
 
         graphics.text(font, "🔍", searchX + 8, searchY + 6, MUTED, false);
         if (searchBox != null) {
-            searchBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            searchBox.extractRenderState(graphics);
         }
 
         // Botones de ventana (Derecha del Header)

@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ScreenEffectRendererMixin {
 
     @Inject(method = "renderItemActivationAnimation", at = @At("HEAD"), cancellable = true, require = 0)
-    private void altair$shrinkTotem(PoseStack poseStack, float partialTick, SubmitNodeCollector collector, CallbackInfo ci) {
+    private void altair$shrinkTotem(net.minecraft.client.renderer.state.level.PlayerRenderState playerState, PoseStack poseStack, float partialTick, SubmitNodeCollector collector, CallbackInfo ci) {
         if (NoAnimation.isEnabled()) {
             ci.cancel(); // No Animation: sin animación del tótem
             return;

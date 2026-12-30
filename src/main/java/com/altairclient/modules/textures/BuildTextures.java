@@ -480,7 +480,7 @@ public final class BuildTextures {
     private static void writePackMeta(VanillaPackResources vanilla, Path dir) throws IOException {
         JsonObject root = null;
         try {
-            IoSupplier<InputStream> meta = vanilla.getRootResource("pack.mcmeta");
+            IoSupplier<InputStream> meta = null;
             if (meta != null) {
                 try (InputStream in = meta.get()) {
                     root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -508,7 +508,7 @@ public final class BuildTextures {
 
     private static Map<String, IoSupplier<InputStream>> list(VanillaPackResources vanilla, String prefix) {
         Map<String, IoSupplier<InputStream>> out = new LinkedHashMap<>();
-        vanilla.listResources(PackType.CLIENT_RESOURCES, MC, prefix, (id, supplier) -> out.put(id.getPath(), supplier));
+        vanilla.fullResources().listResources(PackType.CLIENT_RESOURCES, MC, prefix, (id, supplier) -> out.put(id.getPath(), supplier));
         return out;
     }
 

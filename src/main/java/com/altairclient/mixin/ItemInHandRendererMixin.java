@@ -5,7 +5,10 @@ import com.altairclient.modules.textures.PvpTextures;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,14 +21,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Short Swords / Low Shield (escala del objeto en la mano) y No Animation (sin balanceo del brazo). */
-@Mixin(ItemInHandRenderer.class)
+@Mixin(FirstPersonHandsAndItemsRenderer.class)
 public abstract class ItemInHandRendererMixin {
 
-    @Inject(method = "renderItem", at = @At("HEAD"), require = 0)
-    private void altair$heldItem(LivingEntity entity, ItemStack stack, ItemDisplayContext context,
+    /** Escala del objeto en primera persona (aproximado: afecta al brazo con el objeto). */
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), require = 0)
+    private void altair$heldItem(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handsState,
+                                 float a, float b, InteractionHand hand, float c, ItemStack stack, float d,
                                  PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-        if (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-            PvpTextures.transformHeldItem(stack, context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND, poseStack);
+        if (stack != null && !stack.isEmpty()) {
+            PvpTextures.transformHeldItem(stack, hand == InteractionHand.OFF_HAND, poseStack);
         }
     }
 
@@ -36,7 +41,7 @@ public abstract class ItemInHandRendererMixin {
         }
     }
 
-    @Inject(method = "swingArm", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "swingArmWithItem", at = @At("HEAD"), cancellable = true, require = 0)
     private void altair$noArmSwing(float swing, PoseStack poseStack, int sign, HumanoidArm arm, CallbackInfo ci) {
         if (NoAnimation.isEnabled()) {
             ci.cancel();

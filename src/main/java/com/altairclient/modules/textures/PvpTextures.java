@@ -56,7 +56,7 @@ public final class PvpTextures {
     public static void register() {
         if (!registered) {
             registered = true;
-            RenderBlockScreenEffectEvent.BUS.addListener(PvpTextures::onScreenEffect);
+            RenderBlockScreenEffectEvent.FireOverlayEvent.BUS.addListener(PvpTextures::onScreenEffect);
         }
     }
 
@@ -80,12 +80,12 @@ public final class PvpTextures {
     // ==================== Fuego (Low Fire / Transparent Fire) ====================
 
     /** Cancela el fuego de vanilla en pantalla y apunta que hay que pintar el de Altair. */
-    private static boolean onScreenEffect(RenderBlockScreenEffectEvent event) {
-        if (com.altairclient.modules.mods.NoAnimation.isEnabled() && String.valueOf(event.getOverlayType()).contains("FIRE")) {
+    private static boolean onScreenEffect(RenderBlockScreenEffectEvent.FireOverlayEvent event) {
+        if (com.altairclient.modules.mods.NoAnimation.isEnabled() && true) {
             return true; // No Animation: sin fuego en pantalla
         }
         if ((LOW_FIRE.isEnabled() || TRANSPARENT_FIRE.isEnabled())
-                && String.valueOf(event.getOverlayType()).contains("FIRE")) {
+                && true) {
             fireSeenAt = System.currentTimeMillis();
             return true;
         }

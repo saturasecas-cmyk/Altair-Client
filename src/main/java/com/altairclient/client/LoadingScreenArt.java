@@ -1,9 +1,8 @@
 package com.altairclient.client;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -69,7 +68,7 @@ public final class LoadingScreenArt {
             return;
         }
         int color = (Math.max(0, Math.min(255, Math.round(alpha * 255.0F))) << 24) | 0xFFFFFF;
-        RenderPipeline pipeline = RenderPipelines.GUI_TEXTURED;
+        GuiPipeline pipeline = GuiPipeline.TEXTURED;
         g.blit(pipeline, texture, cx - dw / 2, cy - dh / 2, 0.0F, 0.0F, dw, dh, texW, texH, texW, texH, color);
     }
 }

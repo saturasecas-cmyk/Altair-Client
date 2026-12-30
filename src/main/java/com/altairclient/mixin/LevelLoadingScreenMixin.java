@@ -19,9 +19,9 @@ public abstract class LevelLoadingScreenMixin {
     @Shadow
     private float smoothedProgress;
 
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             at = @At("RETURN"), require = 0)
-    private void altair$worldLoading(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    private void altair$worldLoading(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (!AltairConfig.isTitleBackground()) {
             return;
         }

@@ -6,9 +6,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraftforge.client.event.ScreenEvent;
 
@@ -167,7 +166,7 @@ public final class TitleBackground {
         }
         int drawH = Math.round(LOGO_DRAW_W * LOGO_TEX_H / (float) LOGO_TEX_W);
         int color = (Math.max(0, Math.min(255, Math.round(alpha * 255.0F))) << 24) | 0xFFFFFF;
-        RenderPipeline pipeline = RenderPipelines.GUI_TEXTURED;
+        GuiPipeline pipeline = GuiPipeline.TEXTURED;
         g.blit(pipeline, LOGO, screenWidth / 2 - LOGO_DRAW_W / 2, y, 0.0F, 0.0F, LOGO_DRAW_W, drawH,
                 LOGO_TEX_W, LOGO_TEX_H, LOGO_TEX_W, LOGO_TEX_H, color);
         return true;
