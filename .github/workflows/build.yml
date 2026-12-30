@@ -11,7 +11,9 @@ jobs:
     - run: ./gradlew compileJava --no-daemon > /tmp/compile.txt 2>&1 || true
     - name: dump
       run: |
-        J=$(ls .gradle/mavenizer/repo/net/minecraftforge/forge/*/forge-*.jar | head -1)
+        tail -15 /tmp/compile.txt | cut -c1-200
+        J=$(find / -name 'forge-26.4.1-68.0.1.jar' 2>/dev/null | head -1); [ -z "$J" ] && J=$(find / -name recompiled.jar -path '*26.4.1*' 2>/dev/null | head -1)
+        echo "JAR=$J"
         p() { echo "##### $1"; javap -public -cp "$J" "$1" 2>&1 | sed 's/net\.minecraft\.//g' | grep -E "${2:-.}" | cut -c1-230; }
         p net.minecraft.client.gui.screens.Screen 'render|extract|class'
         p net.minecraft.client.gui.components.AbstractWidget 'render|extract|class|getAlpha|isHovered'
