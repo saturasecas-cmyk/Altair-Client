@@ -8,43 +8,45 @@ jobs:
     - uses: actions/setup-java@v4
       with: { distribution: temurin, java-version: '25' }
     - uses: gradle/actions/setup-gradle@v4
-    - run: ./gradlew compileJava --no-daemon --stacktrace > /tmp/compile.txt 2>&1 || true
+    - run: ./gradlew compileJava --no-daemon > /tmp/compile.txt 2>&1 || true
     - name: dump
       run: |
-        grep -E "Caused by|Exception|Error" /tmp/compile.txt | head -8 | cut -c1-240
-        J=$(find / -name 'forge-26.4.1-68.0.1.jar' 2>/dev/null | head -1); [ -z "$J" ] && J=$(find / -name recompiled.jar -path '*26.4.1*' 2>/dev/null | head -1)
+        J=$(find / -name 'forge-26.4.1-68.0.1.jar' 2>/dev/null | head -1)
         echo "JAR=$J"
-        p() { echo "##### $1"; javap -public -cp "$J" "$1" 2>&1 | sed 's/net\.minecraft\.//g' | grep -E "${2:-.}" | cut -c1-230; }
-        p net.minecraft.client.gui.screens.Screen 'render|extract|class'
-        p net.minecraft.client.gui.components.AbstractWidget 'render|extract|class|getAlpha|isHovered'
-        p net.minecraft.client.gui.GuiGraphicsExtractor 'blit|fill|class'
-        p net.minecraft.client.renderer.pipeline.RenderPipelines 'GUI'
-        for c in $(unzip -l "$J" | awk '{print $4}' | grep -E 'GuiPipeline|/pipeline/[A-Za-z]*Pipeline\.class' | sed 's/\.class//;s#/#.#g'); do p $c; done
-        p com.mojang.blaze3d.platform.InputConstants 'KEY_C|KEY_V|KEY_R|RSHIFT|RIGHT_SHIFT|KEY_G|Type|static'
-        p com.mojang.blaze3d.platform.InputConstants\$Type
-        echo '##### classes InputConstants-like'; unzip -l "$J" | awk '{print $4}' | grep -iE 'blaze3d/platform/(Input|Key|Mouse)|client/input/' | head -40
-        p net.minecraft.client.MouseHandler 'public'
-        p net.minecraft.client.input.KeyEvent
-        p net.minecraft.client.input.MouseButtonEvent
-        echo '##### hand classes'; unzip -l "$J" | awk '{print $4}' | grep -E 'FirstPerson|ItemInHand|HandRenderer' | head -20
-        for c in $(unzip -l "$J" | awk '{print $4}' | grep -E 'renderer/(ItemInHandRenderer|.*FirstPerson.*Renderer)\.class|renderer/item/.*Hand' | sed 's/\.class//;s#/#.#g'); do javap -p -cp "$J" $c | sed 's/net\.minecraft\.//g' | cut -c1-200; done
-        p net.minecraftforge.client.event.RenderBlockScreenEffectEvent
-        p net.minecraftforge.client.event.RenderBlockScreenEffectEvent\$BlockOverlayEvent
-        p net.minecraftforge.client.event.RenderBlockScreenEffectEvent\$WaterOverlayEvent
-        p net.minecraftforge.client.event.RenderBlockScreenEffectEvent\$FireOverlayEvent
-        p net.minecraft.world.entity.LivingEntity 'swing|Swing'
-        p net.minecraft.world.entity.Entity 'Rot'
-        p net.minecraft.util.Mth 'clamp'
-        p net.minecraft.client.multiplayer.ClientClockManager
-        p net.minecraft.world.clock.ClockManager
-        p net.minecraft.server.packs.VanillaPackResources
-        p net.minecraft.server.packs.PackResources
-        p com.mojang.blaze3d.vertex.PoseStack 'mulPose|push|pop'
-        p net.minecraft.client.renderer.state.sky.SkyRenderState
-        echo '##### sky'; unzip -l "$J" | awk '{print $4}' | grep -iE 'SkyRenderer|SkyRenderState' 
-        p net.minecraft.client.KeyMapping 'isDown|consume|matches'
-        p net.minecraft.client.Options 'keyAttack|keyUse'
-        p net.minecraftforge.client.event.RegisterKeyMappingsEvent
-        p net.minecraft.client.gui.components.Button 'render|extract|class'
-        p net.minecraft.client.gui.components.EditBox 'render|extract|class'
-        echo '=====ERRORS'; grep -E 'error:' /tmp/compile.txt | wc -l; grep -A3 -E 'error:.*(cannot find symbol)' /tmp/compile.txt | grep -E 'symbol:' | sort | uniq -c | sort -rn | sed 's#.*altairclient/##'
+        p() { echo "##### $1 /$2/"; javap -p -cp "$J" "$1" 2>&1 | sed 's/net\.minecraft\.//g;s/com\.mojang\.blaze3d\.vertex\.//g' | grep -E "${2:-.}" | cut -c1-330; }
+        p net.minecraft.client.gui.components.AbstractButton 'extract|Sprite'
+        p net.minecraft.client.gui.Hud 'extract'
+        p net.minecraft.client.gui.screens.inventory.EffectsInInventory 'extract'
+        p net.minecraft.client.gui.screens.LevelLoadingScreen 'extract|smoothedProgress'
+        p net.minecraft.client.gui.screens.LoadingOverlay 'extract|currentProgress|fadeOutStart'
+        p net.minecraft.client.gui.components.LogoRenderer 'extract'
+        p net.minecraft.client.gui.screens.TitleScreen 'extract'
+        p net.minecraft.client.Camera 'alignWithEntity|update|Entity entity'
+        p net.minecraft.client.multiplayer.ClientPacketListener ' send\('
+        p net.minecraft.world.level.block.Block 'shouldRenderFace'
+        p net.minecraft.client.particle.ParticleEngine 'createParticle|void add|Particle'
+        p net.minecraft.client.gui.components.PlayerTabOverlay 'getNameForDisplay'
+        p net.minecraft.client.renderer.ScreenEffectRenderer 'renderItemActivation|Activation'
+        p net.minecraft.client.renderer.SkyRenderer '.'
+        p net.minecraft.client.renderer.state.level.SkyRenderState '.'
+        p net.minecraft.client.renderer.LightmapRenderStateExtractor 'extract'
+        p net.minecraft.client.player.LocalPlayer 'aiStep'
+        p 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' 'setFoilType'
+        p net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment 'setupFog'
+        p net.minecraft.client.renderer.fog.environment.LavaFogEnvironment 'setupFog'
+        p net.minecraft.client.renderer.fog.environment.WaterFogEnvironment 'setupFog'
+        p net.minecraft.world.entity.Entity 'isCurrentlyGlowing|getPickRadius'
+        p net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer 'void submit|void apply|void swing'
+        p net.minecraft.world.item.component.SwingAnimation '.'
+        p 'net.minecraft.world.entity.LivingEntity$SwingDescription' '.'
+        echo '##### clock classes'; unzip -l "$J" | awk '{print $4}' | grep -iE 'clock' 
+        p net.minecraft.client.multiplayer.ClientLevel 'lock'
+        p net.minecraft.world.level.Level 'lock'
+        p net.minecraft.client.gui.GuiGraphicsExtractor 'ouse|artial|text|Text|enableScissor|pose|String|centered'
+        p net.minecraft.client.gui.components.Renderable '.'
+        p net.minecraft.client.gui.components.AbstractWidget 'public'
+        p net.minecraft.client.gui.screens.Screen 'public'
+        p net.minecraft.client.gui.components.EditBox 'extract|Hovered'
+        p net.minecraft.client.gui.components.AbstractButton '.'
+        p net.minecraft.client.DeltaTracker 'public'
+        p net.minecraft.client.Minecraft 'getDeltaTracker'
