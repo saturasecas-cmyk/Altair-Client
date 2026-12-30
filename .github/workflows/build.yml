@@ -1,7 +1,5 @@
 name: Build Forge Mod
 on: [push]
-permissions:
-  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,14 +8,41 @@ jobs:
     - uses: actions/setup-java@v4
       with: { distribution: temurin, java-version: '25' }
     - uses: gradle/actions/setup-gradle@v4
-    - name: compile
-      run: ./gradlew compileJava --no-daemon -Dorg.gradle.warning.mode=none > /tmp/compile.txt 2>&1 || true
-    - name: collect
+    - run: ./gradlew compileJava --no-daemon > /tmp/compile.txt 2>&1 || true
+    - name: dump
       run: |
-        mkdir -p out
-        grep -E "error:|warning: \[|^\s+(symbol|location):" /tmp/compile.txt > out/errors.txt || true
-        cp /tmp/compile.txt out/compile-full.txt
-        cp .gradle/mavenizer/repo/net/minecraftforge/forge/*/forge-*.jar out/forge.jar || true
-        echo '=====ERRORS'; grep -E 'error:' /tmp/compile.txt | sed 's#.*/java/com/altairclient/##'; echo '=====END'; grep -c 'error:' /tmp/compile.txt; tail -5 /tmp/compile.txt
-    - uses: actions/upload-artifact@v4
-      with: { name: probe, path: out }
+        J=$(ls .gradle/mavenizer/repo/net/minecraftforge/forge/*/forge-*.jar | head -1)
+        p() { echo "##### $1"; javap -public -cp "$J" "$1" 2>&1 | sed 's/net\.minecraft\.//g' | grep -E "${2:-.}" | cut -c1-230; }
+        p net.minecraft.client.gui.screens.Screen 'render|extract|class'
+        p net.minecraft.client.gui.components.AbstractWidget 'render|extract|class|getAlpha|isHovered'
+        p net.minecraft.client.gui.GuiGraphicsExtractor 'blit|fill|class'
+        p net.minecraft.client.renderer.pipeline.RenderPipelines 'GUI'
+        for c in $(unzip -l "$J" | awk '{print $4}' | grep -E 'GuiPipeline|/pipeline/[A-Za-z]*Pipeline\.class' | sed 's/\.class//;s#/#.#g'); do p $c; done
+        p com.mojang.blaze3d.platform.InputConstants 'KEY_C|KEY_V|KEY_R|RSHIFT|RIGHT_SHIFT|KEY_G|Type|static'
+        p com.mojang.blaze3d.platform.InputConstants\$Type
+        echo '##### classes InputConstants-like'; unzip -l "$J" | awk '{print $4}' | grep -iE 'blaze3d/platform/(Input|Key|Mouse)|client/input/' | head -40
+        p net.minecraft.client.MouseHandler 'public'
+        p net.minecraft.client.input.KeyEvent
+        p net.minecraft.client.input.MouseButtonEvent
+        echo '##### hand classes'; unzip -l "$J" | awk '{print $4}' | grep -E 'FirstPerson|ItemInHand|HandRenderer' | head -20
+        for c in $(unzip -l "$J" | awk '{print $4}' | grep -E 'renderer/(ItemInHandRenderer|.*FirstPerson.*Renderer)\.class|renderer/item/.*Hand' | sed 's/\.class//;s#/#.#g'); do javap -p -cp "$J" $c | sed 's/net\.minecraft\.//g' | cut -c1-200; done
+        p net.minecraftforge.client.event.RenderBlockScreenEffectEvent
+        p net.minecraftforge.client.event.RenderBlockScreenEffectEvent\$BlockOverlayEvent
+        p net.minecraftforge.client.event.RenderBlockScreenEffectEvent\$WaterOverlayEvent
+        p net.minecraftforge.client.event.RenderBlockScreenEffectEvent\$FireOverlayEvent
+        p net.minecraft.world.entity.LivingEntity 'swing|Swing'
+        p net.minecraft.world.entity.Entity 'Rot'
+        p net.minecraft.util.Mth 'clamp'
+        p net.minecraft.client.multiplayer.ClientClockManager
+        p net.minecraft.world.clock.ClockManager
+        p net.minecraft.server.packs.VanillaPackResources
+        p net.minecraft.server.packs.PackResources
+        p com.mojang.blaze3d.vertex.PoseStack 'mulPose|push|pop'
+        p net.minecraft.client.renderer.state.sky.SkyRenderState
+        echo '##### sky'; unzip -l "$J" | awk '{print $4}' | grep -iE 'SkyRenderer|SkyRenderState' 
+        p net.minecraft.client.KeyMapping 'isDown|consume|matches'
+        p net.minecraft.client.Options 'keyAttack|keyUse'
+        p net.minecraftforge.client.event.RegisterKeyMappingsEvent
+        p net.minecraft.client.gui.components.Button 'render|extract|class'
+        p net.minecraft.client.gui.components.EditBox 'render|extract|class'
+        echo '=====ERRORS'; grep -E 'error:' /tmp/compile.txt | wc -l; grep -A3 -E 'error:.*(cannot find symbol)' /tmp/compile.txt | grep -E 'symbol:' | sort | uniq -c | sort -rn | sed 's#.*altairclient/##'
