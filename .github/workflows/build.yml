@@ -18,6 +18,6 @@ jobs:
         grep -E "error:|warning: \[|^\s+(symbol|location):" /tmp/compile.txt > out/errors.txt || true
         cp /tmp/compile.txt out/compile-full.txt
         cp .gradle/mavenizer/repo/net/minecraftforge/forge/*/forge-*.jar out/forge.jar || true
-        ls -la out
+        echo '=====ERRORS'; grep -E 'error:' /tmp/compile.txt | sed 's#.*/java/com/altairclient/##'; echo '=====END'; grep -c 'error:' /tmp/compile.txt; tail -5 /tmp/compile.txt
     - uses: actions/upload-artifact@v4
       with: { name: probe, path: out }
