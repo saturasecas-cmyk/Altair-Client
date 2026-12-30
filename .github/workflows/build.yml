@@ -8,10 +8,10 @@ jobs:
     - uses: actions/setup-java@v4
       with: { distribution: temurin, java-version: '25' }
     - uses: gradle/actions/setup-gradle@v4
-    - run: ./gradlew compileJava --no-daemon > /tmp/compile.txt 2>&1 || true
+    - run: ./gradlew compileJava --no-daemon --stacktrace > /tmp/compile.txt 2>&1 || true
     - name: dump
       run: |
-        tail -15 /tmp/compile.txt | cut -c1-200
+        grep -E "Caused by|Exception|Error" /tmp/compile.txt | head -8 | cut -c1-240
         J=$(find / -name 'forge-26.4.1-68.0.1.jar' 2>/dev/null | head -1); [ -z "$J" ] && J=$(find / -name recompiled.jar -path '*26.4.1*' 2>/dev/null | head -1)
         echo "JAR=$J"
         p() { echo "##### $1"; javap -public -cp "$J" "$1" 2>&1 | sed 's/net\.minecraft\.//g' | grep -E "${2:-.}" | cut -c1-230; }
