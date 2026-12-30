@@ -47,13 +47,6 @@ public abstract class HudMixin {
         }
     }
 
-    @Inject(method = "extractTabList", at = @At("HEAD"), cancellable = true, require = 0)
-    private void altair$tab(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {
-        if (ExtraTextures.hideVanillaTablist()) {
-            ci.cancel();
-        }
-    }
-
     /** La barra de experiencia de vanilla se oculta cuando Simple XP Bar dibuja la del cliente. */
     @Inject(method = "extractContextualInfoState", at = @At("HEAD"), cancellable = true, require = 0)
     private void altair$xp(GuiGraphicsExtractor g, DeltaTracker dt, CallbackInfo ci) {

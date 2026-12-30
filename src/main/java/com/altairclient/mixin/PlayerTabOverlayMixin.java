@@ -8,6 +8,9 @@ import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 
+import com.altairclient.modules.textures.ExtraTextures;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,6 +29,14 @@ public abstract class PlayerTabOverlayMixin {
         if (AltairUsers.isUser(info.getProfile().id())) {
             Component mark = Component.literal("⚜ ").withStyle(ChatFormatting.LIGHT_PURPLE);
             cir.setReturnValue(Component.empty().append(mark).append(cir.getReturnValue()));
+        }
+    }
+
+    /** Oculta la lista TAB de vanilla cuando el cliente dibuja la suya. */
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0)
+    private void altair$hideTab(GuiGraphicsExtractor g, CallbackInfo ci) {
+        if (ExtraTextures.hideVanillaTablist()) {
+            ci.cancel();
         }
     }
 }

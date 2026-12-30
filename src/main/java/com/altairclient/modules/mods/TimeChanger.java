@@ -65,7 +65,7 @@ public final class TimeChanger {
             return; // dimensión con hora fija (Nether, End...)
         }
         ClientClockManager manager = level.clockManager();
-        long total = manager.getTotalTicks(clock.get());
+        long total = manager.getInstance(clock.get()).totalTicks();
         long target = total - Math.floorMod(total, DAY) + TICKS[mode];
         manager.handleUpdates(level.getGameTime(), Map.of(clock.get(), new ClockNetworkState(target, 0.0F, 0.0F)));
     }
